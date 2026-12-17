@@ -107,3 +107,119 @@ def tfidf_manual(corpus, doc_index, term):
 
     # Calculate TF-IDF
     return tf * idf
+
+
+# --------------------------------------------------
+# Final ticket classification function using MLP
+# --------------------------------------------------
+
+_classifier_model = None
+_sentence_model = None
+_classifier_classes = None
+
+
+def _load_ticket_classifier():
+    """
+    Load the saved MLP classifier and sentence embedding model.
+    Models are loaded only once.
+    """
+    global _classifier_model
+    global _sentence_model
+    global _classifier_classes
+
+    if _classifier_model is None:
+
+        import torch
+        import torch.nn as nn
+        from sentence_transformers import SentenceTransformer
+
+        class TicketMLP(nn.Module):
+
+            def __init__(self, input_dim, output_dim):
+                super().__init__()
+
+                self.network = nn.Sequential(
+                    nn.Linear(input_dim, 128),
+                    nn.ReLU(),
+                    nn.Dropout(0.3),
+
+                    nn.Linear(128, 64),
+                    nn.ReLU(),
+                    nn.Dropout(0.2),
+
+                    nn.Linear(64, output_dim)
+                )
+
+            def forward(self, x):
+                return self.network(x)
+
+        checkpoint = torch.load(
+            "models/ticket_mlp_v1.pt",
+            map_location="cpu",
+            weights_only=True
+        )
+
+        _classifier_classes = checkpoint["classes"]
+
+        _classifier_model = TicketMLP(
+            checkpoint["input_dim"],
+            checkpoint["num_classes"]
+        )
+
+        _classifier_model.load_state_dict(
+            checkpoint["model_state_dict"]
+        )
+
+        _classifier_model.eval()
+
+        _sentence_model = SentenceTransformer(
+            "sentence-transformers/all-MiniLM-L6-v2"
+        )
+
+    return _classifier_model, _sentence_model, _classifier_classes
+
+
+def classify_ticket(text):
+    """
+    Classify a customer support ticket using sentence embeddings
+    and the trained MLP model.
+
+    Returns:
+        category: Predicted ticket category
+        confidence: Prediction confidence between 0 and 1
+    """
+    import torch
+
+    model, sentence_model, classes = _load_ticket_classifier()
+
+    # Lightly clean the input without stemming
+    cleaned_text = clean_text(text)
+
+    # Generate 384-dimensional sentence embedding
+    embedding = sentence_model.encode(
+        [cleaned_text],
+        convert_to_numpy=True
+    )
+
+    # Convert embedding to PyTorch tensor
+    input_tensor = torch.tensor(
+        embedding,
+        dtype=torch.float32
+    )
+
+    # Predict category and confidence
+    model.eval()
+
+    with torch.no_grad():
+        logits = model(input_tensor)
+        probabilities = torch.softmax(logits, dim=1)
+
+        confidence, predicted_index = torch.max(
+            probabilities,
+            dim=1
+        )
+
+    category = classes[predicted_index.item()]
+    confidence_score = confidence.item()
+
+    return category, confidence_score

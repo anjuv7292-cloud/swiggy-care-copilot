@@ -134,3 +134,111 @@ The ticket dataset contains 900 records distributed equally across six categorie
 | **Total** | **900** | **100%** |
 
 The dataset is perfectly balanced, with 150 tickets in each category. Therefore, macro-F1 is an appropriate evaluation metric because it gives equal importance to every category.
+
+## 5. Sentence Embeddings and MLP Classification
+
+### 5.1 Sentence Embeddings
+
+- Pretrained model: all-MiniLM-L6-v2
+- Total tickets: 900
+- Embedding dimensions: 384
+- Embedding shape: (900, 384)
+- Original lightly cleaned ticket text was used instead of stemmed text.
+
+### 5.2 MLP Architecture
+
+The PyTorch MLP contains:
+- Input layer: 384 features
+- Hidden layer 1: 128 neurons with ReLU and Dropout (0.3)
+- Hidden layer 2: 64 neurons with ReLU and Dropout (0.2)
+- Output layer: 6 classes
+
+Training configuration:
+- Train-test split: 80:20
+- Random state: 42
+- Stratification: Yes
+- Epochs: 150
+- Loss function: CrossEntropyLoss
+- Optimizer: AdamW
+- Learning rate: 0.001
+- Weight decay: 0.01
+
+### 5.3 MLP Evaluation Results
+
+- Training samples: 720
+- Testing samples: 180
+- Accuracy: 98.89%
+- Macro-F1: 0.9889
+
+### 5.4 Confusion Matrix
+
+| Actual / Predicted | App | Food | Late | Payment | Refund | Wrong item |
+|---|---:|---:|---:|---:|---:|---:|
+| App | 29 | 0 | 0 | 1 | 0 | 0 |
+| Food | 0 | 29 | 0 | 0 | 1 | 0 |
+| Late | 0 | 0 | 30 | 0 | 0 | 0 |
+| Payment | 0 | 0 | 0 | 30 | 0 | 0 |
+| Refund | 0 | 0 | 0 | 0 | 30 | 0 |
+| Wrong item | 0 | 0 | 0 | 0 | 0 | 30 |
+
+### 5.5 Model Comparison
+
+The TF-IDF Logistic Regression model achieved a Macro-F1 score of 0.95, while the sentence-embedding MLP achieved 0.9889.
+
+The MLP performed better on the same stratified test split. It is the provisional preferred classifier for subsequent care-routing tasks.
+
+
+
+## 6. Model Comparison and Misclassification Analysis
+
+### 6.1 Final Model Comparison
+
+Both classifiers were evaluated on the same stratified test set of 180 tickets.
+
+| Metric | TF-IDF + Logistic Regression | Sentence Embedding + MLP |
+|---|---:|---:|
+| Accuracy | 0.9500 | 0.9722 |
+| Macro-F1 | 0.9500 | 0.9722 |
+| Misclassified tickets | 9 | 5 |
+
+The sentence-embedding MLP achieved a higher Macro-F1 score and fewer classification errors. Therefore, it was selected as the preferred classifier for subsequent care-routing tasks.
+
+### 6.2 Misclassified Test Tickets
+
+The following table contains ten distinct test tickets incorrectly classified by at least one model.
+
+| Ticket ID | Actual category | TF-IDF prediction | MLP prediction | Possible cause |
+|---|---|---|---|---|
+| T0596 | refund_status | wrong_or_missing_item | wrong_or_missing_item | Multiple issues involving a refund and missing items. |
+| T0547 | refund_status | payment_failure | refund_status | Transaction-related words overlap with payment failure. |
+| T0514 | refund_status | app_or_account | app_or_account | Refund and application crash appear together. |
+| T0177 | wrong_or_missing_item | late_delivery | wrong_or_missing_item | Missing coffee and delayed delivery appear together. |
+| T0646 | food_quality | food_quality | refund_status | Refund-related words compete with food-quality details. |
+| T0744 | food_quality | app_or_account | food_quality | Application crash appears alongside a food-quality complaint. |
+| T0091 | late_delivery | app_or_account | app_or_account | Delivery delay and application malfunction appear together. |
+| T0836 | app_or_account | late_delivery | app_or_account | KYC issue appears alongside delivery delay. |
+| T0685 | food_quality | wrong_or_missing_item | food_quality | Spillage, leaking packaging and missing-item language overlap. |
+| T0756 | app_or_account | payment_failure | payment_failure | Address update and wallet payment failure appear together. |
+
+### 6.3 Error Analysis
+
+The misclassified examples indicate that tickets containing multiple complaints are more difficult to classify into a single category.
+
+Common sources of confusion include:
+- Refund and payment-related vocabulary.
+- Missing-item and delivery-delay complaints.
+- Application problems combined with other service issues.
+- Multiple complaints within one ticket.
+
+These findings highlight the importance of handling multi-issue customer complaints carefully in automated support routing.
+
+### 6.4 Final Classifier Selection
+
+The Sentence Embedding + MLP model was selected for subsequent care-routing tasks because it achieved:
+
+- Accuracy: 97.22%
+- Macro-F1: 0.9722
+- Only 5 misclassifications among 180 test tickets.
+
+The selected model is saved as `models/ticket_mlp_v1.pt`.
+
