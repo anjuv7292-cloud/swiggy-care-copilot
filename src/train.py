@@ -477,7 +477,8 @@ print("\nSTARTING L1 AND L2 REGULARIZATION ANALYSIS...")
 lr_l2 = Pipeline([
     ("scaler", StandardScaler()),
     ("model", LogisticRegression(
-        l1_ratio=0.0,
+        penalty="l2",
+        solver="liblinear",
         C=1.0,
         max_iter=2000,
         random_state=42
@@ -488,8 +489,8 @@ lr_l2 = Pipeline([
 lr_l1 = Pipeline([
     ("scaler", StandardScaler()),
     ("model", LogisticRegression(
-        l1_ratio=1.0,
-        solver="auto",
+        penalty="l1",
+        solver="liblinear",
         C=1.0,
         max_iter=2000,
         random_state=42
@@ -754,7 +755,8 @@ os.makedirs("models", exist_ok=True)
 baseline_model = Pipeline([
     ("scaler", StandardScaler()),
     ("model", LogisticRegression(
-        l1_ratio=0.0,
+        penalty="l2",
+        solver="liblinear",
         max_iter=2000,
         random_state=42
     ))
