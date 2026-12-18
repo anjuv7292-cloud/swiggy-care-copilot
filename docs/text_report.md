@@ -135,9 +135,9 @@ The ticket dataset contains 900 records distributed equally across six categorie
 
 The dataset is perfectly balanced, with 150 tickets in each category. Therefore, macro-F1 is an appropriate evaluation metric because it gives equal importance to every category.
 
-## 5. Sentence Embeddings and MLP Classification
+## 4. Sentence Embeddings and MLP Classification
 
-### 5.1 Sentence Embeddings
+### 4.1 Sentence Embeddings
 
 - Pretrained model: all-MiniLM-L6-v2
 - Total tickets: 900
@@ -145,7 +145,7 @@ The dataset is perfectly balanced, with 150 tickets in each category. Therefore,
 - Embedding shape: (900, 384)
 - Original lightly cleaned ticket text was used instead of stemmed text.
 
-### 5.2 MLP Architecture
+### 4.2 MLP Architecture
 
 The PyTorch MLP contains:
 - Input layer: 384 features
@@ -163,35 +163,92 @@ Training configuration:
 - Learning rate: 0.001
 - Weight decay: 0.01
 
-### 5.3 MLP Evaluation Results
+### 4.3 MLP Evaluation Results
 
-- Training samples: 720
-- Testing samples: 180
-- Accuracy: 98.89%
-- Macro-F1: 0.9889
+- Accuracy: 97.22%
+- Macro-F1: 0.9722
+- Correct predictions: 175/180
+- Misclassifications: 5
 
-### 5.4 Confusion Matrix
+### 4.4 Confusion Matrix
 
 | Actual / Predicted | App | Food | Late | Payment | Refund | Wrong item |
 |---|---:|---:|---:|---:|---:|---:|
 | App | 29 | 0 | 0 | 1 | 0 | 0 |
 | Food | 0 | 29 | 0 | 0 | 1 | 0 |
-| Late | 0 | 0 | 30 | 0 | 0 | 0 |
+| Late | 1 | 0 | 29 | 0 | 0 | 0 |
 | Payment | 0 | 0 | 0 | 30 | 0 | 0 |
-| Refund | 0 | 0 | 0 | 0 | 30 | 0 |
+| Refund | 1 | 0 | 0 | 0 | 28 | 1 |
 | Wrong item | 0 | 0 | 0 | 0 | 0 | 30 |
 
-### 5.5 Model Comparison
+### 4.5 MLP Per-Class Evaluation
 
-The TF-IDF Logistic Regression model achieved a Macro-F1 score of 0.95, while the sentence-embedding MLP achieved 0.9889.
+The following classification report shows the performance of the sentence-embedding MLP across all six ticket categories.
 
-The MLP performed better on the same stratified test split. It is the provisional preferred classifier for subsequent care-routing tasks.
+| Category | Precision | Recall | F1-score | Support |
+|---|---:|---:|---:|---:|
+| app_or_account | 0.94 | 0.97 | 0.95 | 30 |
+| food_quality | 1.00 | 0.97 | 0.98 | 30 |
+| late_delivery | 1.00 | 0.97 | 0.98 | 30 |
+| payment_failure | 0.97 | 1.00 | 0.98 | 30 |
+| refund_status | 0.97 | 0.93 | 0.95 | 30 |
+| wrong_or_missing_item | 0.97 | 1.00 | 0.98 | 30 |
+| **Macro average** | **0.97** | **0.97** | **0.97** | **180** |
+
+### 4.6 MLP Training Loss Progression
+
+The training loss decreased substantially over 150 epochs, indicating that the model learned useful patterns from the sentence embeddings.
+
+| Epoch | Training loss |
+|---:|---:|
+| 10 | 1.7319 |
+| 20 | 1.5797 |
+| 30 | 1.2870 |
+| 40 | 0.8880 |
+| 50 | 0.5552 |
+| 60 | 0.3491 |
+| 70 | 0.2300 |
+| 80 | 0.1602 |
+| 90 | 0.1389 |
+| 100 | 0.1207 |
+| 110 | 0.0955 |
+| 120 | 0.0829 |
+| 130 | 0.0646 |
+| 140 | 0.0516 |
+| 150 | 0.0567 |
+
+The final loss was 0.0567. The small increase between epochs 140 and 150 suggests minor training fluctuation.
+### 4.7 TF-IDF Logistic Regression Per-Class Evaluation
+
+The TF-IDF Logistic Regression model was evaluated on the same stratified test set of 180 tickets.
+
+| Category | Precision | Recall | F1-score | Support |
+|---|---:|---:|---:|---:|
+| app_or_account | 0.90 | 0.93 | 0.92 | 30 |
+| food_quality | 1.00 | 0.93 | 0.97 | 30 |
+| late_delivery | 0.94 | 0.97 | 0.95 | 30 |
+| payment_failure | 0.94 | 1.00 | 0.97 | 30 |
+| refund_status | 1.00 | 0.90 | 0.95 | 30 |
+| wrong_or_missing_item | 0.94 | 0.97 | 0.95 | 30 |
+| **Macro average** | **0.95** | **0.95** | **0.95** | **180** |
+
+Overall accuracy was 95%, with a Macro-F1 score of 0.9500.
+
+### 4.8 TF-IDF Confusion Matrix
+
+| Actual / Predicted | App | Food | Late | Payment | Refund | Wrong item |
+|---|---:|---:|---:|---:|---:|---:|
+| App | 28 | 0 | 1 | 1 | 0 | 0 |
+| Food | 1 | 28 | 0 | 0 | 0 | 1 |
+| Late | 1 | 0 | 29 | 0 | 0 | 0 |
+| Payment | 0 | 0 | 0 | 30 | 0 | 0 |
+| Refund | 1 | 0 | 0 | 1 | 27 | 1 |
+| Wrong item | 0 | 0 | 1 | 0 | 0 | 29 |
 
 
+## 5. Model Comparison and Misclassification Analysis
 
-## 6. Model Comparison and Misclassification Analysis
-
-### 6.1 Final Model Comparison
+### 5.1 Final Model Comparison
 
 Both classifiers were evaluated on the same stratified test set of 180 tickets.
 
@@ -203,7 +260,7 @@ Both classifiers were evaluated on the same stratified test set of 180 tickets.
 
 The sentence-embedding MLP achieved a higher Macro-F1 score and fewer classification errors. Therefore, it was selected as the preferred classifier for subsequent care-routing tasks.
 
-### 6.2 Misclassified Test Tickets
+### 5.2 Misclassified Test Tickets
 
 The following table contains ten distinct test tickets incorrectly classified by at least one model.
 
@@ -220,7 +277,7 @@ The following table contains ten distinct test tickets incorrectly classified by
 | T0685 | food_quality | wrong_or_missing_item | food_quality | Spillage, leaking packaging and missing-item language overlap. |
 | T0756 | app_or_account | payment_failure | payment_failure | Address update and wallet payment failure appear together. |
 
-### 6.3 Error Analysis
+### 5.3 Error Analysis
 
 The misclassified examples indicate that tickets containing multiple complaints are more difficult to classify into a single category.
 
@@ -232,7 +289,7 @@ Common sources of confusion include:
 
 These findings highlight the importance of handling multi-issue customer complaints carefully in automated support routing.
 
-### 6.4 Final Classifier Selection
+### 5.4 Final Classifier Selection
 
 The Sentence Embedding + MLP model was selected for subsequent care-routing tasks because it achieved:
 
