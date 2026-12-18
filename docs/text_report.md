@@ -163,6 +163,8 @@ Training configuration:
 - Learning rate: 0.001
 - Weight decay: 0.01
 
+**Why these values:** the MLP has about 58,000 weights (384 x 128 + 128 x 64 + 64 x 6, plus biases) but only a few hundred training tickets, so it could easily memorise them. Dropout randomly switches off neurons during training, so the model cannot depend on any single embedding feature. The larger first layer gets the higher rate (0.3) and the smaller second layer a lower rate (0.2), so the second layer still keeps enough capacity. Weight decay 0.01 adds a small L2 penalty that keeps the weights small, which is a second guard against overfitting. These are standard starting values and were kept because the MLP gave the best test Macro-F1 with only 5 errors in 180 tickets.
+
 ### 4.3 MLP Evaluation Results
 
 - Accuracy: 97.22%
