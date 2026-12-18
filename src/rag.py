@@ -272,6 +272,282 @@ def retrieve(query, k=3, store="data/processed/policy_section_store.json"):
 
     return results[:k]
 
+
+# --------------------------------------------------
+# TASK 4: RETRIEVAL EVALUATION
+# --------------------------------------------------
+
+EVALUATION_QUESTIONS = [
+    {
+        "question": "My food arrived more than an hour late. What compensation do I get?",
+        "expected": "P01"
+    },
+    {
+        "question": "How long will it take to get my money back after cancelling?",
+        "expected": "P02"
+    },
+    {
+        "question": "My order is missing raita. What can I do?",
+        "expected": "P03"
+    },
+    {
+        "question": "My biryani arrived cold and soggy. Can I get a refund?",
+        "expected": "P04"
+    },
+    {
+        "question": "My UPI payment was deducted but no order was placed.",
+        "expected": "P05"
+    },
+    {
+        "question": "Can I pay 3000 rupees using cash on delivery?",
+        "expected": "P06"
+    },
+    {
+        "question": "Can I cancel my order immediately after placing it?",
+        "expected": "P07"
+    },
+    {
+        "question": "Can I combine two promo codes on one order?",
+        "expected": "P08"
+    },
+    {
+        "question": "How do I update my registered mobile number?",
+        "expected": "P09"
+    },
+    {
+        "question": "The app freezes when I open my cart. What should I do?",
+        "expected": "P10"
+    },
+    {
+        "question": "Do Gold members pay delivery fees on small orders?",
+        "expected": "P11"
+    },
+    {
+        "question": "My complaint has not been resolved for three days. How can I escalate it?",
+        "expected": "P12"
+    }
+]
+
+
+STOPWORDS = {
+    "a", "an", "the", "is", "are", "was", "were",
+    "i", "my", "me", "to", "of", "for", "on",
+    "in", "and", "or", "can", "do", "does", "how",
+    "what", "when", "will", "it", "get", "we",
+    "you", "your", "be", "after", "with", "from"
+}
+
+
+def keyword_retrieve(query, k=3, store="data/processed/policy_section_store.json"):
+    """Rank policy chunks by query-word overlap."""
+
+    policy_store = load_policy_store(store)
+
+    query_words = {
+        word.lower()
+        for word in re.findall(r"\b\w+\b", query)
+        if word.lower() not in STOPWORDS
+    }
+
+    results = []
+
+    for chunk in policy_store:
+        chunk_words = {
+            word.lower()
+            for word in re.findall(r"\b\w+\b", chunk["text"])
+            if word.lower() not in STOPWORDS
+        }
+
+        matched_words = query_words.intersection(chunk_words)
+
+        results.append({
+            "chunk_id": chunk["chunk_id"],
+            "policy_id": chunk["policy_id"],
+            "text": chunk["text"],
+            "score": len(matched_words),
+            "matched_words": sorted(matched_words)
+        })
+
+    results.sort(
+        key=lambda item: item["score"],
+        reverse=True
+    )
+
+    return results[:k]
+
+
+def hybrid_retrieve(query, k=3):
+    """Combine semantic similarity and keyword evidence."""
+
+    semantic_results = retrieve(
+        query,
+        k=12,
+        store="data/processed/policy_section_store.json"
+    )
+
+    keyword_results = keyword_retrieve(
+        query,
+        k=12,
+        store="data/processed/policy_section_store.json"
+    )
+
+    keyword_scores = {
+        item["policy_id"]: item["score"]
+        for item in keyword_results
+    }
+
+    for item in semantic_results:
+        keyword_score = keyword_scores.get(item["policy_id"], 0)
+
+        item["semantic_score"] = item["score"]
+        item["keyword_score"] = keyword_score
+
+        # Semantic similarity remains the main signal.
+        item["score"] = (
+            0.7 * item["semantic_score"]
+            + 0.3 * (keyword_score / 5)
+        )
+
+    semantic_results.sort(
+        key=lambda item: item["score"],
+        reverse=True
+    )
+
+    return semantic_results[:k]
+
+
+# TASK 4: RETRIEVAL EVALUATION
+
+def is_correct(result, expected):
+    """Check whether a retrieved chunk contains the expected policy."""
+    policy_id = result["policy_id"]
+
+    if isinstance(policy_id, list):
+        return expected in policy_id
+
+    return policy_id == expected
+
+
+def run_retrieval_evaluation():
+    """Compare semantic, fixed-size, and keyword retrieval."""
+
+    methods = {
+        "Section": {
+            "store": "data/processed/policy_section_store.json",
+            "function": retrieve
+        },
+        "Fixed": {
+            "store": "data/processed/policy_fixed_store.json",
+            "function": retrieve
+        },
+        "Keyword": {
+            "store": "data/processed/policy_section_store.json",
+            "function": keyword_retrieve
+        }
+    }
+
+    results_by_method = {}
+
+    for method_name, method in methods.items():
+        print(f"\nEvaluating {method_name} retrieval...")
+
+        method_results = []
+
+        for item in EVALUATION_QUESTIONS:
+            query = item["question"]
+            expected = item["expected"]
+
+            results = method["function"](
+                query,
+                k=3,
+                store=method["store"]
+            )
+
+            top1_correct = is_correct(results[0], expected)
+            top3_correct = any(
+                is_correct(result, expected)
+                for result in results
+            )
+
+            method_results.append({
+                "question": query,
+                "expected": expected,
+                "results": results,
+                "top1_correct": top1_correct,
+                "top3_correct": top3_correct
+            })
+
+        results_by_method[method_name] = method_results
+
+    print("\nRETRIEVAL EVALUATION SUMMARY")
+    print("=" * 65)
+
+    for method_name, method_results in results_by_method.items():
+        hit1 = sum(item["top1_correct"] for item in method_results)
+        hit3 = sum(item["top3_correct"] for item in method_results)
+
+        print(f"\n{method_name} retrieval:")
+        print(f"Hit@1: {hit1}/12 ({hit1 / 12 * 100:.2f}%)")
+        print(f"Hit@3: {hit3}/12 ({hit3 / 12 * 100:.2f}%)")
+
+    print("\nTOP-1 RESULTS FOR EACH QUESTION")
+    print("=" * 65)
+
+    for index, item in enumerate(EVALUATION_QUESTIONS, start=1):
+        print(f"\n{index}. {item['question']}")
+        print(f"Expected policy: {item['expected']}")
+
+        for method_name, method_results in results_by_method.items():
+            top1 = method_results[index - 1]["results"][0]
+            policy_id = top1["policy_id"]
+
+            if isinstance(policy_id, list):
+                policy_id = "/".join(policy_id)
+
+            print(
+                f"{method_name}: {policy_id} "
+                f"(score: {top1['score']:.4f})"
+            )
+
+    print("\nKEYWORD RETRIEVAL FAILURE CASES")
+    print("=" * 65)
+
+    for index, item in enumerate(EVALUATION_QUESTIONS):
+        keyword_result = results_by_method["Keyword"][index]
+        section_result = results_by_method["Section"][index]
+
+        if (
+            not keyword_result["top3_correct"]
+            and section_result["top3_correct"]
+        ):
+            print(f"\nQuestion: {item['question']}")
+            print(f"Expected: {item['expected']}")
+            print(
+                "Keyword matched words:",
+                keyword_result["results"][0]["matched_words"]
+            )
+            print("Section semantic retrieval found the correct policy.")
+
+    print("\nSECTION SEMANTIC RETRIEVAL FAILURES")
+    print("=" * 65)
+
+    for index, item in enumerate(EVALUATION_QUESTIONS):
+        result = results_by_method["Section"][index]
+
+        if not result["top3_correct"]:
+            print(f"\nQuestion: {item['question']}")
+            print(f"Expected policy: {item['expected']}")
+            print("Top results:")
+
+            for retrieved in result["results"]:
+                print(
+                    retrieved["policy_id"],
+                    f"score: {retrieved['score']:.4f}"
+                )
+
+    return results_by_method
+
+
 if __name__ == "__main__":
     print("Running policy chunking and embedding analysis...")
 
