@@ -58,32 +58,41 @@ No policy found for this question.
 """
 
 
+
 def mock_llm(prompt):
-    """Generate a deterministic answer using the first context chunk."""
+    """Generate a deterministic answer using policy context only."""
 
-    context_match = re.search(r"## Question\s*\n.*?\n## Context\s*\n(.*?)(?=\n## Instructions|\Z)",prompt, re.DOTALL)
+    context_start = prompt.rfind("## Context\n")
 
-    if not context_match:
+    if context_start == -1:
         return "No policy found for this question."
 
-    context = context_match.group(1).strip()
+    context_start += len("## Context\n")
+
+    instructions_start = prompt.find(
+        "\n## Instructions",
+        context_start
+    )
+
+    if instructions_start == -1:
+        return "No policy found for this question."
+
+    context = prompt[context_start:instructions_start].strip()
 
     if not context or "[INSUFFICIENT_CONTEXT]" in context:
         return "No policy found for this question."
 
-    first_chunk = context.split("\n\n")[0]
-
-    source_match = re.search(
-        r"\[([A-Z0-9, ]+)\]\s*\n(.*)",
-        first_chunk,
+    policy_match = re.search(
+        r"\[(P\d{2})\]\s*\n(.*?)(?=\n\n\[|\Z)",
+        context,
         re.DOTALL
     )
 
-    if not source_match:
+    if not policy_match:
         return "No policy found for this question."
 
-    source_tag = source_match.group(1).strip()
-    policy_text = source_match.group(2).strip()
+    source_tag = policy_match.group(1)
+    policy_text = policy_match.group(2).strip()
 
     return (
         f"Answer: {policy_text}\n\n"
