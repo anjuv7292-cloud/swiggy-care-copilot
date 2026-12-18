@@ -123,7 +123,7 @@ A boolean feature named `is_high_value_order` was created to flag outlier orders
 
 ### 6.5 Final Dataset Validation
 
-After cleaning, the dataset was expected to contain:
+After cleaning, the dataset contains (verified in section 7 below):
 
 - 4,000 records.
 - 21 original columns plus the newly created `is_high_value_order` column.
@@ -133,14 +133,61 @@ After cleaning, the dataset was expected to contain:
 
 The cleaned dataset was saved as `data/processed/orders_clean.csv`.
 
-# Feature Engineering
-## Distance band Bin edge
-______________________________
-|Distance	Distance band |
-|_____________________________|
-1 km	    |      Very Short
-4 km	    |       Short
-7 km	    |       Medium
-10 km	    |       Long
-13 km	    |      Very Long
+## 6.6 Why these imputation statistics were chosen
 
+- restaurant_rating: median = 4.1. Ratings are bounded between 2.5 and 5.0, so the median is a realistic rating value and is not pulled by the few very low scores.
+- customer_age: median = 41. Ages are whole numbers spread across 18 to 65, so the median is a typical real age and is not distorted by either end.
+- Both medians were calculated after duplicates were removed, on all rows. Calculating them on all rows (before any train/test split) is a known simplification.
+
+## 6.7 Outlier flagging (order_value_inr)
+
+| Item | Value |
+|---|---:|
+| Q1 | 245 |
+| Q3 | 429 |
+| IQR | 184 |
+| Lower fence (Q1 - 1.5 x IQR) | -31 |
+| Upper fence (Q3 + 1.5 x IQR) | 705 |
+| Orders flagged in the clean data | 410 (10.25%) |
+
+The 421 outliers in eda_findings.md were counted on the raw file, which still contained the 80 duplicate rows. After duplicates are removed, 410 orders are flagged. This is far more than the 8 injected extreme values (INR 4,500 to 9,000) because order values are strongly right-skewed (skewness 12.34), so many ordinary larger orders also pass the upper fence. Deleting them would be wrong: they are real orders from real customers, and removing about 10% of the data would also remove genuine refund cases. They are flagged in is_high_value_order and kept.
+
+The data does not always follow the policy handbook. For example, 1 Cash on Delivery order is above the INR 2,000 cap in policy P06.
+
+# 7. Feature Engineering Decisions
+
+## 7.1 Distance bands
+
+Manual bin edges are [0, 2, 5, 8, 11, infinity] with the first bin including its lowest value. The data runs from 0.4 to 14.0 km, so every row falls in a band (missing values: 0).
+
+| Band | Range | Orders |
+|---|---|---:|
+| Very Short | 0 to 2 km | 758 |
+| Short | above 2 to 5 km | 2065 |
+| Medium | above 5 to 8 km | 898 |
+| Long | above 8 to 11 km | 227 |
+| Very Long | above 11 km (max 14.0) | 52 |
+
+## 7.2 Membership encoding
+
+membership_level_code uses the explicit mapping Basic = 0, Silver = 1, Gold = 2. An alphabetical integer encoding would give Basic = 0, Gold = 1, Silver = 2, which makes Gold look lower than Silver. Because membership has a natural order (Basic < Silver < Gold), the code must keep that order.
+
+## 7.3 One-hot encoding
+
+city_tier, cuisine_category, payment_mode and weather are nominal (no order), so each category becomes its own 0/1 column.
+
+## 7.4 Why no scaling in build_features
+
+Scaling uses the mean and standard deviation of the data. If it were done here, before the train/test split, information from the test rows would influence the training data. Scaling is therefore done later inside the Part B modelling pipeline, fitted on the training part only, which keeps the test set honest. Known simplification: the cleaning statistics (medians, IQR fences) and the customer segmentation in Part B are calculated on all rows.
+
+# 8. Final Validation Results
+
+| Check | Result |
+|---|---:|
+| Raw shape | 4080 x 21 |
+| Exact duplicate rows removed | 80 |
+| Clean rows | 4000 |
+| Clean columns | 22 |
+| Missing values after cleaning | 0 |
+| Unique order_id values | 4000 |
+| High-value orders flagged | 410 |
