@@ -12,7 +12,7 @@ Built using synthetic order and support-ticket datasets, the system demonstrates
 - Segment customers using K-Means clustering.
 - Predict refund risk using machine learning.
 - Classify customer-support tickets using NLP.
-- Retrieve relevant customer-care policies using hybrid search.
+- Retrieve relevant customer-care policies using semantic (cosine similarity) search.
 - Build an integrated agent with tools, reasoning traces and conversation memory.
 - Expose the system through a REST API using FastAPI.
 - Evaluate model performance, fairness considerations and responsible AI requirements.
@@ -46,7 +46,7 @@ Built using synthetic order and support-ticket datasets, the system demonstrates
                          Policy Search
                               |
                               v
-                       Hybrid Policy RAG
+                       Cosine Policy RAG
                               |
                               v
                      Grounded Response
@@ -232,8 +232,7 @@ The following table summarizes the evaluated models and retrieval results.
 | Ticket classification | Sentence embeddings + MLP | Macro-F1 0.9722 |
 | Policy retrieval | Section semantic retrieval | Hit@1 91.67% |
 | Policy retrieval | Section semantic retrieval | Hit@3 100% |
-| Hybrid RAG | Policy citation evaluation | 12/12 correct |
-| Hybrid RAG | Out-of-scope evaluation | 3/3 correctly refused |
+| Policy RAG (section chunks, cosine) | Citation evaluation, exact brief questions | 10/12 correct, 3/3 out-of-scope refused |
 
 ### Refund-risk model comparison
 

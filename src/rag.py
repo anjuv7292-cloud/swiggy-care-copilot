@@ -279,51 +279,51 @@ def retrieve(query, k=3, store="data/processed/policy_section_store.json"):
 
 EVALUATION_QUESTIONS = [
     {
-        "question": "My food arrived more than an hour late. What compensation do I get?",
+        "question": "My food reached after an hour, do I get anything for the wait?",
         "expected": "P01"
     },
     {
-        "question": "How long will it take to get my money back after cancelling?",
+        "question": "How long until the money is back in my bank account after cancelling?",
         "expected": "P02"
     },
     {
-        "question": "My order is missing raita. What can I do?",
+        "question": "They forgot to include my raita",
         "expected": "P03"
     },
     {
-        "question": "My biryani arrived cold and soggy. Can I get a refund?",
+        "question": "The biryani was stone cold and soggy when it arrived",
         "expected": "P04"
     },
     {
-        "question": "My UPI payment was deducted but no order was placed.",
+        "question": "Amount debited from my UPI but the order did not go through",
         "expected": "P05"
     },
     {
-        "question": "Can I pay 3000 rupees using cash on delivery?",
+        "question": "Can I pay by cash for a 3000 rupee order?",
         "expected": "P06"
     },
     {
-        "question": "Can I cancel my order immediately after placing it?",
+        "question": "I changed my mind right after placing the order, any charge?",
         "expected": "P07"
     },
     {
-        "question": "Can I combine two promo codes on one order?",
+        "question": "Can I use two coupons together?",
         "expected": "P08"
     },
     {
-        "question": "How do I update my registered mobile number?",
+        "question": "I got a new SIM and need to update my registered number",
         "expected": "P09"
     },
     {
-        "question": "The app freezes when I open my cart. What should I do?",
+        "question": "The app freezes whenever I open the cart",
         "expected": "P10"
     },
     {
-        "question": "Do Gold members pay delivery fees on small orders?",
+        "question": "Do Gold members pay delivery fee on small orders?",
         "expected": "P11"
     },
     {
-        "question": "My complaint has not been resolved for three days. How can I escalate it?",
+        "question": "Nobody solved my issue for three days, who do I talk to?",
         "expected": "P12"
     }
 ]

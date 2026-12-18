@@ -20,7 +20,7 @@ The implementation is available in `src/agent.py`.
 | `get_order_details()` | Retrieves order information and calculates delivery delay. |
 | `check_delay_compensation()` | Applies policy P01 to calculate compensation. |
 | `predict_refund_risk()` | Predicts refund risk using the trained XGBoost model. |
-| `search_policy()` | Retrieves relevant policy sections using semantic (cosine similarity) retrieval through `retrieve()` from Part D; the agent applies MIN_POLICY_SCORE = 0.25 to that cosine score. |
+| `search_policy()` | Retrieves relevant policy sections using semantic (cosine similarity) retrieval through `retrieve()` from Part D; the agent applies MIN_POLICY_SCORE = 0.20 to that cosine score. |
 
 The tools return structured results and handle invalid or missing orders.
 
@@ -32,10 +32,10 @@ The rules are checked in this order; the first rule that applies decides the act
 |---|---|---|---|
 | R1 | Empty or whitespace-only message, or an order ID that is not ORD followed by exactly six digits | None | No prompt: polite refusal |
 | R2 | Memory question ("remind me", "my name", "which order", "what did I ask earlier") | None (memory only) | `[MEMORY]`: key facts for the order or name, otherwise the most similar recalled earlier turn |
-| R3 | A well-formed order ID is in the message, whatever the ticket category | `get_order_details`; if the order is not found, stop and refuse politely. Otherwise `check_delay_compensation`; plus `predict_refund_risk` if the customer asks about refund risk; plus `search_policy` if the message is not about lateness, compensation or risk | The P01 compensation result, or the retrieved policy when the message is about another issue and its score is at least 0.25 |
+| R3 | A well-formed order ID is in the message, whatever the ticket category | `get_order_details`; if the order is not found, stop and refuse politely. Otherwise `check_delay_compensation`; plus `predict_refund_risk` if the customer asks about refund risk; plus `search_policy` if the message is not about lateness, compensation or risk | The P01 compensation result, or the retrieved policy when the message is about another issue and its score is at least 0.20 |
 | R4 | No order ID, but the message mentions compensation or lateness and an order ID is remembered | Same as R3, using the remembered order ID | The P01 compensation result |
 | R5 | Greeting without a question | None | `[MEMORY]`: greeting using the key facts |
-| R6 | Any other message (a policy question) | `search_policy` | The top policy if its score is at least MIN_POLICY_SCORE = 0.25; otherwise the context is marked insufficient and the answer is exactly "No policy found for this question." |
+| R6 | Any other message (a policy question) | `search_policy` | The top policy if its score is at least MIN_POLICY_SCORE = 0.20; otherwise the context is marked insufficient and the answer is exactly "No policy found for this question." |
 
 Every answer except the R1 and not-found refusals is produced by `mock_llm` through `build_prompt`. The Context section always contains the tool results, and the prompt also contains the key facts, the buffer view and the two most similar earlier turns (tagged `[MEMORY]`). The ticket category from `classify_ticket` only chooses between the late-delivery and policy paths; it never blocks an order lookup.
 
@@ -63,6 +63,9 @@ Earlier conversation turns can be retrieved using semantic similarity. The agent
 ### 4.4 Context-window guard
 
 `MAX_CONTEXT_TOKENS = 150`, with tokens approximated as whitespace-separated words (including the `user:` or `AI:` label). `history_for_prompt()` walks back from the newest turn and stops at the first turn that does not fit, so the buffer view is always the most recent continuous turns. Older turns are dropped only from the buffer view; the full buffer, the key facts and the vector memory keep every turn. Names are stored only when the word after "I am" or "My name is" starts with a capital letter, so "I am very upset" does not store a name, and every key-fact read uses `.get()` with a default.
+
+### Where [MEMORY] goes in the prompt
+For a memory question (R2) the [MEMORY] chunk is placed first, so the answer cites the remembered fact. For every other question the conversation history is added last, after the policy chunks. This is on purpose: if history came first, mock_llm would cite [MEMORY] instead of the policy, and an earlier turn could hijack a policy answer.
 
 ## 5. Integrated Agent Testing
 

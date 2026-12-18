@@ -49,142 +49,99 @@ The difference was below the required tolerance of 1 × 10⁻⁶, confirming tha
 
 ## 3. Retrieval Evaluation
 
-Twelve in-scope questions were evaluated using three retrieval methods.
+### 3.1 Setup
+The 12 evaluation questions are the brief's exact wording (one per policy, P01 to P12). Each method returns its top 3 chunks, and a hit means the gold policy is among them. Three methods are compared:
+- Section store: 12 chunks, one per policy section, cosine similarity on MiniLM embeddings.
+- Fixed store: 15 chunks of 200 characters, cosine similarity on the same embeddings.
+- Keyword baseline: word overlap between the question and the chunk.
 
-| Retrieval method | Hit@1 | Hit@3 |
-|---|---:|---:|
-| Section semantic retrieval | 11/12 (91.67%) | 12/12 (100%) |
-| Fixed-size semantic retrieval | 8/12 (66.67%) | 10/12 (83.33%) |
-| Keyword baseline | 9/12 (75.00%) | 11/12 (91.67%) |
+### 3.2 Results
 
-### Top-1 Retrieval Results
-
-| Question | Expected | Section | Fixed-size | Keyword |
-|---|---|---|---|---|
-| Late delivery compensation | P01 | P04 | P03/P04 | P01 |
-| Refund after cancellation | P02 | P02 | P02 | P02 |
-| Missing raita | P03 | P03 | P02/P03 | P01 |
-| Cold and soggy biryani | P04 | P04 | P02 | P04 |
-| UPI deducted, no order | P05 | P05 | P06/P07 | P02 |
-| COD for ₹3,000 | P06 | P06 | P06/P07 | P06 |
-| Immediate cancellation | P07 | P07 | P07 | P07 |
-| Combining promo codes | P08 | P08 | P07/P08 | P08 |
-| Updating mobile number | P09 | P09 | P08/P09 | P09 |
-| App freezes in cart | P10 | P10 | P10/P11 | P10 |
-| Gold delivery fees | P11 | P11 | P06/P07 | P11 |
-| Escalating unresolved complaint | P12 | P12 | P12 | P02 |
-
-### Keyword Retrieval Failure Analysis
-
-Questions where the keyword baseline failed at top-1 but section semantic retrieval succeeded, with the vocabulary gap that caused each failure:
-
-| Question (brief wording) | Keyword top-1 | Vocabulary gap |
+| Method | Hit@1 | Hit@3 |
 |---|---|---|
-| They forgot to include my raita | P01 | "forgot to include" vs the policy's "missing or incorrect item"; "raita" never appears in the handbook |
-| Amount debited from my UPI but the order did not go through | P02 | "debited" vs "deducted" and "did not go through" vs "not confirmed"; the shared word "UPI" pulled it to the refund-timeline policy |
-| Nobody solved my issue for three days, who do I talk to? | P02 | "nobody solved" and "talk to" vs "unresolved", "escalated" and "senior care executive"; only "days" matched |
+| Section (semantic) | 10/12 | 11/12 |
+| Fixed-size (semantic) | 10/12 | 11/12 |
+| Keyword baseline | 6/12 | 10/12 |
 
-The escalation question was the only keyword miss that stayed outside the top three.
+### 3.3 Top-1 result for every question
 
-### Semantic Retrieval Failure Analysis
+| Q | Question (exact brief wording) | Gold | Section top-1 (cosine) | Fixed top-1 | Keyword top-1 |
+|---|---|---|---|---|---|
+| 1 | My food reached after an hour, do I get anything for the wait? | P01 | P04 (0.4460) miss | P03/P04 (0.4105) miss | P04 miss |
+| 2 | How long until the money is back in my bank account after cancelling? | P02 | P02 (0.5340) | P02 | P02 |
+| 3 | They forgot to include my raita | P03 | P03 (0.3080) | P03 | P01 (score 0) miss |
+| 4 | The biryani was stone cold and soggy when it arrived | P04 | P04 (0.2763) | P04 | P04 |
+| 5 | Amount debited from my UPI but the order did not go through | P05 | P05 (0.5190) | P05 | P02 miss |
+| 6 | Can I pay by cash for a 3000 rupee order? | P06 | P06 (0.5507) | P06 | P01 miss |
+| 7 | I changed my mind right after placing the order, any charge? | P07 | P07 (0.4088) | P07 | P07 |
+| 8 | Can I use two coupons together? | P08 | P08 (0.4246) | P08 | P01 (no words matched) miss |
+| 9 | I got a new SIM and need to update my registered number | P09 | P09 (0.4905) | P09 | P09 |
+| 10 | The app freezes whenever I open the cart | P10 | P10 (0.5306) | P10 | P10 |
+| 11 | Do Gold members pay delivery fee on small orders? | P11 | P11 (0.6623) | P06/P07 (0.4840) miss | P11 |
+| 12 | Nobody solved my issue for three days, who do I talk to? | P12 | P03 (0.3322) miss | P12 | P02 miss |
 
-**Section chunks:** one top-1 miss and no top-three misses.
+Hit@3 misses: section store Q12 (top 3 were P03, P10, P05); keyword baseline Q6 and Q8.
 
-- "My food reached after an hour, do I get anything for the wait?" (expected P01, top-1 P04). Likely reason: the question never says "late", "ETA" or "credit", while P04 contains "within 1 hour of delivery" and talks about food, so "food" and "an hour" pulled it to the food-quality policy. P01 was still in the top three.
+### 3.4 Why the keyword baseline missed (vocabulary gap per question)
+Keyword search only works when the customer uses the same words as the handbook. Each miss is a vocabulary gap:
 
-**Fixed-size chunks (200 characters):** a chunk counts as correct when it overlaps the correct policy. Four questions missed at top-1:
-
-| Question | Expected | Top-1 chunk | Likely reason |
+| Q | Customer's words | Handbook's words | What went wrong |
 |---|---|---|---|
-| My food reached after an hour, do I get anything for the wait? | P01 | P03/P04 | The chunk mixes the end of P03 with P04's "within 1 hour of delivery", which matches "an hour" more strongly than P01's wording |
-| The biryani was stone cold and soggy when it arrived | P04 | P02 | P04 is cut across two chunks, so "cold, stale, spilled" is separated from its context; the half about refunds resembles the refund-timeline chunk |
-| Amount debited from my UPI but the order did not go through | P05 | P06/P07 | P05 is cut mid-sentence; a chunk about orders and online payment (P06/P07) shares more words with "order did not go through" |
-| Do Gold members pay delivery fee on small orders? | P11 | P06/P07 | "pay ... orders ... INR" matches the Cash on Delivery chunk ("orders up to 2000 INR must be paid online"), and P11's "free delivery on orders above 199 INR" is split from "Gold members" |
+| 1 | "reached after an hour", "anything for the wait" | "60 minutes after the promised ETA", "compensation" | P04 contains "within 1 hour of delivery", so "hour" pulled P04 to the top |
+| 3 | "forgot to include", "raita" | "missing or incorrect item" | No shared words (score 0); "raita" is not in the handbook |
+| 5 | "debited", "did not go through", "UPI" | "deducted", "not confirmed" | "UPI" also appears in the refund policy, so P02 won |
+| 6 | "pay by cash" | "Cash on Delivery" | Only the common word "order" matched, which favours P01 |
+| 8 | "coupons" | "promo code" | No words matched at all |
+| 12 | "nobody solved", "who do I talk to" | "unresolved", "escalated", "senior care executive" | No key words shared; general words matched P02 |
 
-These misses show the main weakness of fixed-size chunking: cutting a policy in the middle separates its key words from each other.
+### 3.5 Why semantic retrieval missed (reason for each failure)
+Section store:
+- Q1 (got P04, 0.4460; P01 was second). The question is about food that arrived, and the food-quality policy P04 also talks about food after delivery and "within 1 hour". The words "an hour" and "anything for the wait" are close in meaning to both policies, and the late-delivery policy is phrased as "60 minutes after the promised ETA", so the two scores are close and P04 edged ahead. P01 is still in the top 3.
+- Q12 (got P03, 0.3322; P12 not in top 3). The question is very informal ("nobody solved my issue", "who do I talk to"). The escalation policy uses formal words like "unresolved", "escalate" and "senior care executive". The embedding matched the general complaint tone of the missing-item policy P03 instead of the escalation idea.
 
-### Conclusion
+Fixed-size store:
+- Q1 (got a chunk spanning P03/P04, 0.4105). A 200-character cut ignores section borders, so this chunk mixes the end of the missing-item policy with the start of the food-quality policy. Its mixed "delivered food" wording scored higher than the chunk holding the late-delivery rule.
+- Q11 (got a chunk spanning P06/P07, 0.4840). This chunk mixes the order-value and payment text of P06 with P07. The Gold membership rule in P11 is split across two chunks, so neither half carries the full meaning "Gold members + delivery fee + small orders", and the mixed chunk won.
 
-Section-based semantic retrieval achieved the strongest overall performance. It achieved 100% Hit@3 and preserved complete policy sections, making it more suitable than fixed-size chunks for retrieving customer-care policies.
+### 3.6 Choice
+Section chunking is used in the final system. It ties fixed-size chunking on Hit@1 and Hit@3, but each chunk maps to exactly one policy ID, so citations are clean and no rule is cut in half.
 
+## 4. Answer Evaluation and Grounding
 
-## 4. Semantic-Only Grounded Answer Generation and Threshold Evaluation
+### 4.1 Choosing MIN_SCORE (top-1 cosine, section store)
+`answer()` retrieves with pure cosine similarity (`retrieve()`, k=3). If the top-1 cosine score is below MIN_SCORE, the prompt gets `[INSUFFICIENT_CONTEXT]` and the system refuses instead of guessing.
 
-A deterministic mock LLM was implemented to generate answers using retrieved policy context. Each answer includes its source policy ID.
+| Question type | Top-1 cosine scores |
+|---|---|
+| In-scope (12) | 0.4460, 0.5340, 0.3080, 0.2763, 0.5190, 0.5507, 0.4088, 0.4246, 0.4905, 0.5306, 0.6623, 0.3322 |
+| Out-of-scope (3) | Australia 0.0207, laptop 0.1381, mutual funds 0.0462 |
 
-The similarity threshold was calibrated using 12 in-scope questions and 3 out-of-scope questions.
+The lowest in-scope score is 0.2763 (Q4) and the highest out-of-scope score is 0.1381 (laptop). MIN_SCORE = 0.20 sits between them, so every in-scope question gets an answer and every out-of-scope question is refused.
 
-**Selected MIN_SCORE: 0.35**
+### 4.2 Results
 
-Threshold selection evidence:
-
-- Lowest in-scope similarity score: 0.4077.
-- Highest out-of-scope similarity score: 0.1443.
-- The threshold separates all 12 in-scope questions from all 3 out-of-scope questions.
-
-### Answer Evaluation Results
-
-| Evaluation | Result |
-|---|---:|
-| In-scope questions answered | 12/12 |
-| Correct policy citations | 11/12 |
+| Check | Result |
+|---|---|
+| In-scope answers citing the correct policy | 10/12 |
+| In-scope answers citing a wrong policy | 2/12 (Q1 cited P04, Q12 cited P03) |
+| In-scope questions wrongly refused | 0/12 |
 | Out-of-scope questions refused | 3/3 |
-| False refusals | 0 |
-| Incorrect policy citation | 1 |
 
-The late-delivery question retrieved P04 as the top result, although the correct policy P01 was ranked second with a similarity score of 0.4752.
+The two wrong citations come from the retrieval misses in section 3.5, not from the answer step. The answer step only uses the retrieved chunks, so it stays grounded, but it cannot fix a wrong top-1 chunk.
 
-All three out-of-scope questions returned the exact refusal:
+## 5. Experiment Tried: Hybrid Retrieval (not adopted)
+A hybrid score (70% cosine + 30% keyword) was tested to see if keywords could fix the two misses. It did not:
+- Q1 still went to P04 (0.4322).
+- Q12 still went to P03 (0.2326).
+- It lowered some in-scope scores (raita 0.2156, escalation 0.2326) below a 0.25 cut-off, while the highest out-of-scope score was 0.0967.
 
-`No policy found for this question.`
+So hybrid gave no accuracy gain and made the threshold margin smaller for weak questions. Pure cosine with MIN_SCORE 0.20 was kept.
 
-The results demonstrate that the confidence threshold successfully prevents unsupported answers for the tested out-of-scope questions. However, a high similarity score alone does not guarantee that the top-ranked policy is correct. Retrieval ranking requires further evaluation and improvement.
-
-## 5. Final Hybrid Retrieval and Grounded Answer Evaluation
-
-Hybrid retrieval combines semantic similarity (70%) with keyword matching (30%). This improves retrieval when important policy terms appear directly in the customer query.
-
-The final answer-generation threshold was set to MIN_SCORE = 0.25.
-
-Threshold selection evidence:
-- Lowest in-scope hybrid top-1 score: 0.3370 (P12).
-- Highest out-of-scope hybrid top-1 score: 0.1266 (laptop question).
-- The threshold of 0.25 separates all 12 in-scope questions from all 3 out-of-scope questions in this evaluation set.
-
-### Hybrid Top-1 Retrieval Results
-
-| Question | Expected | Retrieved | Top-1 Score |
-|---|---|---|---:|
-| Late delivery compensation | P01 | P01 | 0.5126 |
-| Refund after cancellation | P02 | P02 | 0.5484 |
-| Missing raita | P03 | P03 | 0.3454 |
-| Cold and soggy food | P04 | P04 | 0.4187 |
-| UPI deducted, no order | P05 | P05 | 0.5375 |
-| COD for 3000 INR | P06 | P06 | 0.5580 |
-| Immediate cancellation | P07 | P07 | 0.5948 |
-| Combine promo codes | P08 | P08 | 0.6792 |
-| Update mobile number | P09 | P09 | 0.5972 |
-| App freezes | P10 | P10 | 0.4909 |
-| Gold delivery fees | P11 | P11 | 0.6989 |
-| Unresolved complaint | P12 | P12 | 0.3370 |
-| Capital of Australia | Out of scope | Refused | 0.0145 |
-| Laptop under 60000 INR | Out of scope | Refused | 0.1266 |
-| Mutual fund advice | Out of scope | Refused | 0.0433 |
-
-### Final Answer Evaluation
-
-- Correct policy citations: 12/12 (100%).
-- Correct out-of-scope refusals: 3/3 (100%).
-- False refusals: 0.
-- Incorrect policy citations: 0.
-
-All 12 in-scope questions received answers grounded in the correct policy section. All 3 out-of-scope questions returned exactly: `No policy found for this question.`
-
-Hybrid retrieval corrected the late-delivery issue observed with semantic-only retrieval by combining semantic relevance with direct keyword evidence.
-
-### Limitations of the Final Settings
-
-The 70/30 hybrid weighting and MIN_SCORE = 0.25 were chosen after seeing the results on the same 15 questions that are used to evaluate them, so the 12/12 and 3/3 results are optimistic. Only three out-of-scope questions were tested. MIN_SCORE sits in a wide gap between the highest out-of-scope score (0.1266) and the lowest in-scope score (0.3370), but new questions could fall inside that gap. Because the final score combines cosine similarity with keyword matching, MIN_SCORE is applied to the hybrid top-1 score rather than to a pure cosine score. A larger, separate set of test questions would give a fairer estimate.
+### 5.1 Limitations
+- Only 12 in-scope and 3 out-of-scope questions, so each question is about 8% of the score.
+- The gap between the lowest in-scope (0.2763) and highest out-of-scope (0.1381) score is small. A new in-scope question phrased very differently could fall below 0.20 and be refused.
+- Informal or indirect questions (Q1, Q12) are the weakest case. Possible fixes are adding customer-style example phrases to each policy section, or a re-ranking step.
+- mock_llm is deterministic and copies the cited policy, so this measures retrieval and grounding, not the writing quality of a real LLM.
 
 ## 6. RAG vs Fine-Tuning and Why RAG Was Selected
 

@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 
 
-from src.rag import hybrid_retrieve
+from src.rag import retrieve
 
 
 PROMPT_PATH = Path("prompts/system_prompt.md")
@@ -102,12 +102,12 @@ def mock_llm(prompt):
 def answer(query, history=None):
     """Retrieve relevant policies and generate a grounded answer."""
 
-    chunks = hybrid_retrieve(query, k=3)
+    chunks = retrieve(query, k=3)
 
     if not chunks:
         return "No policy found for this question."
 
-    MIN_SCORE = 0.25  # Calibrated using hybrid retrieval scores.
+    MIN_SCORE = 0.20  # Top-1 cosine: between highest out-of-scope (0.1381) and lowest in-scope (0.2763).
 
     if chunks[0]["score"] < MIN_SCORE:
         prompt_chunks = []

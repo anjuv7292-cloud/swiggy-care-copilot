@@ -17,7 +17,7 @@ from src.tools import (
 from src.llm import build_prompt, mock_llm
 
 
-MIN_POLICY_SCORE = 0.25
+MIN_POLICY_SCORE = 0.20  # same top-1 cosine threshold as MIN_SCORE in src/llm.py
 
 MEMORY_PHRASES = [
     "remind me", "my name", "which order", "what did i ask earlier",
