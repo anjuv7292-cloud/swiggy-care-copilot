@@ -93,7 +93,7 @@ For the late-delivery question, it ranked P04 above P01. This may be due to over
 Section-based semantic retrieval achieved the strongest overall performance. It achieved 100% Hit@3 and preserved complete policy sections, making it more suitable than fixed-size chunks for retrieving customer-care policies.
 
 
-## 4. Grounded Answer Generation and Threshold Evaluation
+## 4. Semantic-Only Grounded Answer Generation and Threshold Evaluation
 
 A deterministic mock LLM was implemented to generate answers using retrieved policy context. Each answer includes its source policy ID.
 
@@ -167,7 +167,22 @@ All 12 in-scope questions received answers grounded in the correct policy sectio
 
 Hybrid retrieval corrected the late-delivery issue observed with semantic-only retrieval by combining semantic relevance with direct keyword evidence.
 
-## 6. Why RAG Instead of Retraining?
+## 6. RAG vs Fine-Tuning and Why RAG Was Selected
+
+### Direct Comparison
+
+| Dimension | Retrieval-Augmented Generation (RAG) | Fine-Tuning |
+|---|---|---|
+| Knowledge updates | Update the handbook and rebuild its retrieval index. | Requires additional model training with updated examples. |
+| Policy traceability | Retrieved policy sections can be cited by ID. | Learned information is not inherently linked to source documents. |
+| Factual grounding | Supplies relevant policy text directly as answer context. | Relies on knowledge learned during training. |
+| Update effort | Usually lower for frequently changing policies. | Usually higher when policy knowledge changes frequently. |
+| Data requirements | Requires a searchable, maintained knowledge base. | Requires suitable training examples and a training process. |
+| Best use case | Questions about current policies and procedures. | Adapting model behaviour, style, or task-specific language patterns. |
+| Main limitation | Retrieval can select irrelevant or incomplete context. | May retain outdated facts and does not guarantee source-grounded answers. |
+
+
+### Why RAG Was Selected
 
 1. The Swiggy policy handbook can change frequently, so retraining a model after every update would be inefficient.
 2. RAG allows updated policy sections to be re-embedded and stored without retraining the underlying language model.

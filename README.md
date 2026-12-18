@@ -1,5 +1,7 @@
 # Swiggy Care Copilot
 
+## Overview
+
 An integrated, AI-powered customer support assistant for Swiggy-style food delivery operations. The project combines customer segmentation, refund-risk prediction, ticket classification, policy retrieval (RAG), conversation memory, and a FastAPI service.
 
 Built using synthetic order and support-ticket datasets, the system demonstrates how machine learning and retrieval-based AI can support customer-care teams with faster, more consistent and policy-grounded responses.
@@ -50,7 +52,7 @@ Built using synthetic order and support-ticket datasets, the system demonstrates
                      Grounded Response
 ```
 
-## Repository structure
+## Repository layout
 
 ```text
 swiggy-care-copilot/
@@ -66,8 +68,13 @@ swiggy-care-copilot/
 │       ├── orders_model.csv
 │       ├── customer_segments.csv
 │       ├── ticket_embeddings.npy
+│       ├── ticket_labels.csv
+│       ├── ticket_misclassifications.csv
+│       ├── predictions.csv
 │       ├── policy_section_embeddings.npy
-│       └── policy_fixed_embeddings.npy
+│       ├── policy_fixed_embeddings.npy
+│       ├── policy_section_store.json
+│       └── policy_fixed_store.json
 ├── docs/
 │   ├── agent_report.md
 │   ├── api_log.md
@@ -77,6 +84,7 @@ swiggy-care-copilot/
 │   ├── rag_report.md
 │   └── text_report.md
 ├── models/
+│   ├── model_registry.md
 │   ├── model_v1.pkl
 │   ├── model_v2.pkl
 │   ├── segmenter.pkl
@@ -88,14 +96,26 @@ swiggy-care-copilot/
 │   └── generate_api_log.py
 ├── src/
 │   ├── agent.py
+│   ├── analyze_text.py
+│   ├── compare_ticket_models.py
 │   ├── data.py
 │   ├── features.py
+│   ├── generate_data.py
 │   ├── llm.py
 │   ├── memory.py
 │   ├── predict.py
 │   ├── rag.py
 │   ├── refund_model_worker.py
+│   ├── run_audit.py
+│   ├── run_cleaning.py
+│   ├── run_features.py
+│   ├── segments.py
+│   ├── test_text.py
 │   ├── text.py
+│   ├── ticket_embeddings.py
+│   ├── ticket_mlp.py
+│   ├── ticket_model.py
+│   ├── train.py
 │   └── tools.py
 ├── requirements.txt
 └── README.md
@@ -136,7 +156,7 @@ The policy handbook contains 12 sections, P01–P12, covering delivery compensat
 
 All datasets are synthetic and intended for experimentation, not real customer decisions.
 
-## Installation and setup
+## Setup
 
 Python 3.12 is recommended for the tested environment.
 
@@ -151,7 +171,24 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-Some model dependencies, including PyTorch, Sentence Transformers and XGBoost, must also be installed as specified by the project environment.
+## How to reproduce
+
+Use the Python 3.12 environment and run commands from the project root in this order:
+
+```bash
+python src/run_audit.py
+python src/run_cleaning.py
+python src/run_features.py
+python src/segments.py
+python src/train.py
+python src/ticket_model.py
+python src/ticket_embeddings.py
+python src/ticket_mlp.py
+python src/compare_ticket_models.py
+python src/rag.py
+```
+
+To regenerate the API log, start the server in one terminal with `uvicorn app:app --reload`, then run `python scripts/generate_api_log.py` in another terminal. The API must be running for the log-generation script.
 
 ## Running the API
 
@@ -223,13 +260,13 @@ The prediction implementation supports both single-order and batch inference.
 | Average individual prediction | 9.745 ms |
 | Batch prediction of 4,000 orders | 0.0277 seconds |
 | Average batch processing time per order | 0.007 ms |
-| Maximum difference across 20 parity checks | 0.0 |
+| Maximum difference across all 4,000 parity checks | 0.0 |
 
-The 20-order parity test confirmed that batch and individual predictions matched within a tolerance of 1e-9.
+All 4,000 batch predictions matched their corresponding individual predictions within a tolerance of 1e-9.
 
 Real-time inference is appropriate for an individual customer-care interaction. Batch inference is useful for periodic monitoring and large-scale operational analysis.
 
-## Model card: Refund-risk prediction
+## Model card
 
 ### Model purpose
 
@@ -302,13 +339,13 @@ Fairness across all customer groups has not been established. Further evaluation
 
 The model must not automatically deny refunds, restrict customers or make final compensation decisions. Refund eligibility must be determined using the applicable policy and verified order information.
 
-## Monitoring and retraining plan
+## Monitoring and retraining
 
 The following are proposed operational monitoring triggers, not currently active production alerts.
 
 | Monitoring signal | Proposed trigger | Recommended action |
 |---|---|---|
-| Refund rate | More than 15%, or deviation of 3 percentage points from the 10.675% baseline | Investigate changes in customer and delivery patterns |
+| Refund rate | More than 15%, or deviation of 3 percentage points from the 10.6863% baseline | Investigate changes in customer and delivery patterns |
 | Delivery delays | 95th percentile delay above 90 minutes or a 20% week-over-week increase | Review delivery operations and feature distributions |
 | Ticket category mix | Any category changes by more than 10 percentage points | Investigate new issue patterns and consider retraining the classifier |
 | High-risk prediction share | Changes by more than 10 percentage points | Check feature drift and prediction calibration |
@@ -322,7 +359,7 @@ Recommended monitoring frequency:
 
 Retraining should use updated, quality-checked and appropriately representative labeled data. Every new model should be evaluated against the existing champion before replacement.
 
-## Versioning and reproducibility
+## Versioning
 
 ### Current Git strategy
 
@@ -367,14 +404,14 @@ Versioning these artifacts helps:
 
 | Requirement | Status | Evidence / explanation |
 |---|---|---|
-| 1. Data representativeness | Partial | Synthetic data provides controlled experimentation but does not represent the full real-world customer population. |
-| 2. Missing values and outliers | Met for project pipeline | Data audit, duplicate removal, missing-value handling and outlier analysis are documented in `docs/data_audit.md`. |
-| 3. Bias across groups | Partial | Metro versus Tier-2 fairness analysis is documented in `docs/modelling_report.md`; further subgroup evaluation is needed. |
-| 4. Model stability | Met for evaluated experiments | Stratified train/test evaluation and cross-validation were performed and documented. |
-| 5. Explainability | Met for evaluated experiments | Feature importance and permutation importance were analyzed. |
-| 6. Privacy | Met for synthetic project data | The project uses synthetic customer and order data, not actual customer records. |
-| 7. Human oversight | Met as a system rule | High-risk cases require human review; automated refund denial is not permitted. |
-| 8. Continuous monitoring | Partial | Monitoring signals and retraining triggers are documented, but live production monitoring is not deployed. |
+| 1. Data representativeness | Not met | Synthetic data provides controlled experimentation but does not represent the full real-world customer population. |
+| 2. Missing values and outliers | Met | Data audit, duplicate removal, missing-value handling and outlier analysis are documented in `docs/data_audit.md`. |
+| 3. Bias across groups | Not met | Metro versus Tier-2 fairness analysis is documented in `docs/modelling_report.md`; further subgroup evaluation is needed. |
+| 4. Model stability | Met | Stratified train/test evaluation and cross-validation were performed and documented. |
+| 5. Explainability | Met | Feature importance and permutation importance were analyzed. |
+| 6. Privacy | Met | The project uses synthetic customer and order data, not actual customer records. |
+| 7. Human oversight | Met | High-risk cases require human review; automated refund denial is not permitted. |
+| 8. Continuous monitoring | Not met | Monitoring signals and retraining triggers are documented, but live production monitoring is not deployed. |
 
 ## Project reports
 
@@ -387,6 +424,28 @@ Detailed methodology and evaluation results are documented in:
 - `docs/rag_report.md` — policy retrieval evaluation.
 - `docs/agent_report.md` — agent workflow, tool execution and conversation memory.
 - `docs/api_log.md` — real API request/response logs and performance benchmarks.
+
+## Versions used
+
+The exact dependency versions are pinned in `requirements.txt`.
+
+| Package | Version |
+|---|---:|
+| pandas | 2.2.3 |
+| numpy | 2.2.2 |
+| scipy | 1.15.2 |
+| scikit-learn | 1.6.1 |
+| matplotlib | 3.10.1 |
+| seaborn | 0.13.2 |
+| fastapi | 0.168.3 |
+| uvicorn | 0.58.0 |
+| pydantic | 2.14.4 |
+| joblib | 1.6.0 |
+| nltk | 3.10.4 |
+| sentence-transformers | 6.3.0 |
+| torch | 2.16.0 |
+| typer | 0.29.4 |
+| xgboost | 3.4.1 |
 
 ## Technology stack
 

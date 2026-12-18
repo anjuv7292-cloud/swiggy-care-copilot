@@ -1,7 +1,7 @@
 
 # Ticket Text Classification Report
 
-## 1.Text Cleaning and Preprocessing
+## 1. Text Cleaning and Preprocessing
 
 ### 1.1 Cleaning methodology
 

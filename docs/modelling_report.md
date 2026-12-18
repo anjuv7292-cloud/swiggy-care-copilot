@@ -72,7 +72,7 @@ Logistic Regression achieved the highest mean cross-validation ROC AUC of 0.7636
 
 ### Hyperparameter Tuning
 
-Random Forest was tuned using GridSearchCV with 27 hyperparameter combinations and 5-fold stratified cross-validation. The best parameters were `n_estimators=200`, `max_depth=10`, and `min_samples_split=10`. The best cross-validation ROC AUC was 0.7612.
+Random Forest was tuned using GridSearchCV with 27 hyperparameter combinations and 5-fold stratified cross-validation. The best parameters were `n_estimators=300`, `max_depth=10`, and `min_samples_split=10`. The best cross-validation ROC AUC was 0.7581.
 
 XGBoost was tuned using RandomizedSearchCV with 20 randomly selected hyperparameter combinations and 5-fold stratified cross-validation. The best parameters were `n_estimators=400`, `max_depth=2`, `learning_rate=0.01`, `subsample=1.0`, `colsample_bytree=0.8`, `min_child_weight=3`, `reg_lambda=5`, and `scale_pos_weight=8`. The best cross-validation ROC AUC was 0.7725.
 
@@ -80,7 +80,7 @@ ROC AUC was selected as the tuning metric because it evaluates the model's abili
 
 | Tuned Model | Best CV ROC AUC | Test ROC AUC | Test Precision | Test Recall | Test F1-score |
 |---|---:|---:|---:|---:|---:|
-| Random Forest | 0.7612 | 0.7679 | 0.3231 | 0.4941 | 0.3907 |
+| Random Forest | 0.7581 | 0.7724 | 0.4615 | 0.3529 | 0.4000 |
 | XGBoost | 0.7725 | 0.7923 | 0.2442 | 0.6235 | 0.3510 |
 
 **Champion candidate:** Tuned XGBoost was selected as the leading candidate because it achieved the highest cross-validation ROC AUC of 0.7725 among the evaluated models. Final champion selection is based on cross-validation performance rather than test-set performance.
@@ -88,7 +88,7 @@ ROC AUC was selected as the tuning metric because it evaluates the model's abili
 
 ### Regularization and Model Interpretation
 
-L1 and L2 regularization were applied to Logistic Regression using the same training dataset and comparable regularization strength. L2 regularization produced zero exact-zero coefficients, whereas L1 regularization produced nine exact-zero coefficients, effectively removing nine features from the model. The removed features included delivery distance, promised ETA, value per item, selected cuisine and payment categories, weather conditions and two customer segment indicators.
+L1 and L2 regularization were applied to Logistic Regression using the same training dataset and comparable regularization strength. L2 regularization produced zero exact-zero coefficients, whereas L1 regularization produced eight exact-zero coefficients, effectively removing eight features from the model: delivery distance, promised ETA, value per item, North Indian cuisine, Card payment, Wallet payment, and two customer segment indicators.
 
 Random Forest feature importance identified delay ratio, delay duration and actual delivery time as the three most important predictors. The Random Forest achieved an out-of-bag score of 0.9041. These results suggest that delivery delays and delivery performance are important factors associated with refund requests.
 
@@ -102,3 +102,7 @@ Fairness analysis was performed using the tuned XGBoost champion model at a clas
 The risky prediction share was 41.80% for Metro and 55.42% for Tier-2, resulting in an absolute gap of 13.62 percentage points. Recall was 80.60% for Metro and 83.33% for Tier-2, with a difference of 2.74 percentage points. Precision was 20.38% for Metro and 16.30% for Tier-2.
 
 The model showed relatively similar recall across both groups, but a noticeable difference in risky prediction share. Therefore, fairness cannot be concluded based on recall alone. The Tier-2 group had only 18 actual refund cases, making its performance estimates less reliable. Further monitoring, collection of additional Tier-2 data and investigation of operational differences are recommended.
+
+### Prediction Timing and Feature Availability
+
+The refund-risk model includes observed delivery information such as actual_delivery_min, delay_min and delay_ratio. These features are only available once delivery progress or outcome information has been observed. Consequently, the current model should be interpreted as a post-delivery or outcome-informed refund-risk assessment, not as a prediction that can be made entirely at order placement. A future pre-delivery model would require restricting its features to information available before or during delivery and evaluating that model separately.
