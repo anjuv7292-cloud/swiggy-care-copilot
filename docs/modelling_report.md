@@ -131,20 +131,20 @@ ROC AUC was selected as the tuning metric because it evaluates the model's abili
 
 The tuned XGBoost champion gives each order a risk score. Orders with a score at or above the threshold are flagged as risky. Each false positive (a flagged order that did not request a refund) costs ₹15 and each false negative (a missed refund) costs ₹120.
 
-| Threshold | Flagged orders | True positives | False positives | False negatives | Precision | Recall | FP cost | FN cost | Total cost |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 0.2 | 706 | 84 | 622 | 1 | 11.9% | 98.8% | ₹9,330 | ₹120 | ₹9,450 |
-| 0.3 | 493 | 76 | 417 | 9 | 15.4% | 89.4% | ₹6,255 | ₹1,080 | ₹7,335 |
-| 0.4 | 357 | 69 | 288 | 16 | 19.3% | 81.2% | ₹4,320 | ₹1,920 | ₹6,240 |
-| 0.5 | 217 | 53 | 164 | 32 | 24.4% | 62.4% | ₹2,460 | ₹3,840 | ₹6,300 |
+| Threshold | Flagged orders | True positives | False positives | False negatives | Precision | Recall | F1-score | FP cost | FN cost | Total cost |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.2 | 706 | 84 | 622 | 1 | 11.9% | 98.8% | 21.2% | ₹9,330 | ₹120 | ₹9,450 |
+| 0.3 | 493 | 76 | 417 | 9 | 15.4% | 89.4% | 26.3% | ₹6,255 | ₹1,080 | ₹7,335 |
+| 0.4 | 357 | 69 | 288 | 16 | 19.3% | 81.2% | 31.2% | ₹4,320 | ₹1,920 | ₹6,240 |
+| 0.5 | 217 | 53 | 164 | 32 | 24.4% | 62.4% | 35.1% | ₹2,460 | ₹3,840 | ₹6,300 |
 
-Threshold 0.4 gives the lowest total cost (₹6,240). At 0.4 the model flags 357 of 800 orders (44.6%) and catches 69 of 85 refunds (recall 81.2%), but only 19.3% of flagged orders actually request a refund. This trade-off is acceptable because a missed refund costs eight times more than an unnecessary check.
+Threshold 0.4 gives the lowest total cost (₹6,240). At 0.4 the model flags 357 of 800 orders (44.6%) and catches 69 of 85 refunds (recall 81.2%), but only 19.3% of flagged orders actually request a refund. This trade-off is acceptable because a missed refund costs eight times more than an unnecessary check. F1 is highest at 0.5 (35.1%), but F1 treats both errors as equally bad; the business cost does not, so the cost-based threshold 0.4 is chosen over the F1-best one.
 
 **Limitation:** the threshold was chosen on the test set, so the ₹6,240 cost is optimistic. A fairer approach would choose the threshold on a separate validation set or on cross-validated predictions from the training data. Also, because `scale_pos_weight=8` was used, the scores are not calibrated probabilities, so 0.4 is a risk-score cut-off, not a 40% chance of a refund.
 
 ### Regularization and Model Interpretation
 
-L1 and L2 regularization were applied to Logistic Regression using the same training dataset and comparable regularization strength. Both models used `solver='liblinear'`, because it supports both the L1 and L2 penalties. L2 regularization produced zero exact-zero coefficients, whereas L1 regularization produced eight exact-zero coefficients, effectively removing eight features from the model: delivery distance, promised ETA, value per item, North Indian cuisine, Card payment, Wallet payment, and two customer segment indicators.
+L1 and L2 regularization were applied to Logistic Regression using the same training dataset and comparable regularization strength. Both models used `solver='liblinear'`, because it supports both the L1 and L2 penalties, and the same regularization strength `C=1.0` (C is the inverse of strength, so a smaller C means stronger regularization). L2 regularization produced zero exact-zero coefficients, whereas L1 regularization produced eight exact-zero coefficients, effectively removing eight features from the model: delivery distance, promised ETA, value per item, North Indian cuisine, Card payment, Wallet payment, and two customer-segment indicators (`segment_1` and `segment_2`).
 
 Random Forest feature importance identified delay ratio, delay duration and actual delivery time as the three most important predictors. The Random Forest achieved an out-of-bag score of 0.9041. These results suggest that delivery delays and delivery performance are important factors associated with refund requests.
 
