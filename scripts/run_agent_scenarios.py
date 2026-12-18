@@ -11,14 +11,14 @@ from src.agent import run_agent
 TOOLS = {"get_order_details", "check_delay_compensation", "predict_refund_risk", "search_policy"}
 
 SCENARIOS = [
-    ("My order ORD000266 was late. Will I get compensation?", "104 min, INR 100"),
-    ("My order ORD000047 was late. Will I get compensation?", "58 min, INR 50"),
-    ("My order ORD000009 was late. Will I get compensation?", "30 min, INR 50"),
-    ("My order ORD000001 was late. Will I get compensation?", "29 min, INR 0"),
-    ("My order ORD000002 was late. Will I get compensation?", "8 min, INR 0"),
-    ("My order ORD999999 was late. Will I get compensation?", "only get_order_details, polite refusal"),
-    ("My order ORD00026 was late. Will I get compensation?", "no tool, polite refusal"),
-    ("How long does a card refund take?", "cites P02"),
+    ("ORD000266 was delivered so late, what do I get?", "104 min, INR 100"),
+    ("Order ORD000047 arrived late", "58 min, INR 50"),
+    ("ORD000009 reached after a long wait", "30 min, INR 50"),
+    ("ORD000001 was a bit late", "29 min, INR 0"),
+    ("ORD000002 was fine, just checking the status", "8 min, INR 0"),
+    ("ORD999999 never reached me", "only get_order_details, polite refusal"),
+    ("Where is ORD00026?", "no tool, polite refusal"),
+    ("How long does a card refund take?", "no order ID, search_policy, cites P02"),
 ]
 
 
