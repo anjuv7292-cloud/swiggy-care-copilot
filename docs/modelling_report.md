@@ -148,7 +148,39 @@ L1 and L2 regularization were applied to Logistic Regression using the same trai
 
 Random Forest feature importance identified delay ratio, delay duration and actual delivery time as the three most important predictors. The Random Forest achieved an out-of-bag score of 0.9041. These results suggest that delivery delays and delivery performance are important factors associated with refund requests.
 
+**Top 10 Random Forest impurity importances** (`n_estimators=300`, `random_state=42`, fitted on the training set)
+
+| Rank | Feature | Impurity importance |
+|---:|---|---:|
+| 1 | `delay_ratio` | 0.1075 |
+| 2 | `delay_min` | 0.1033 |
+| 3 | `actual_delivery_min` | 0.0908 |
+| 4 | `value_per_item` | 0.0562 |
+| 5 | `delivery_distance_km` | 0.0559 |
+| 6 | `order_value_inr` | 0.0551 |
+| 7 | `customer_tenure_days` | 0.0543 |
+| 8 | `avg_order_value_inr` | 0.0539 |
+| 9 | `restaurant_rating` | 0.0529 |
+| 10 | `promised_eta_min` | 0.0473 |
+
 Permutation importance was calculated on the test dataset using ROC AUC scoring for the same ten leading features. Delay ratio (0.041341) and delay duration (0.037968) showed the highest positive importance. Five features had negative permutation importance: average order value, promised ETA, delivery distance, value per item and order value. These features showed little independent predictive signal in this fitted model on the test dataset.
+
+**Permutation importance for the same 10 features** (test set, ROC AUC scoring, `n_repeats=10`, `random_state=42`)
+
+| Rank | Feature | Mean drop in ROC AUC |
+|---:|---|---:|
+| 1 | `delay_ratio` | 0.041341 |
+| 2 | `delay_min` | 0.037968 |
+| 3 | `restaurant_rating` | 0.021815 |
+| 4 | `actual_delivery_min` | 0.012499 |
+| 5 | `customer_tenure_days` | 0.001402 |
+| 6 | `avg_order_value_inr` | -0.004014 |
+| 7 | `promised_eta_min` | -0.004155 |
+| 8 | `delivery_distance_km` | -0.004503 |
+| 9 | `value_per_item` | -0.006346 |
+| 10 | `order_value_inr` | -0.007448 |
+
+A negative value means that shuffling the feature slightly improved the test ROC AUC, so the model does not really rely on it. Impurity importance can overrate continuous features with many split points, which is why permutation importance was used as a check.
 
 
 ### Fairness Analysis: Metro vs Tier-2
