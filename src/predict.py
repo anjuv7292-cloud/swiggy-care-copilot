@@ -3,12 +3,10 @@
 # SWIGGY CARE COPILOT - PREDICTION MODULE
 # --------------------------------------------------
 
-from pyexpat import model
-
 import pandas as pd
 import joblib
 from pathlib import Path
-
+import numpy as np
 
 # --------------------------------------------------
 # 1. CONFIGURATION
@@ -84,10 +82,11 @@ def load_model(version="v2"):
 # --------------------------------------------------
 
 
-def prepare_features(order_dict):
 
+def prepare_features(order_dict):
     input_df = pd.DataFrame([order_dict])
 
+    # Convert the customer segment into one-hot columns.
     if "segment" in input_df.columns:
         segment_values = pd.to_numeric(input_df["segment"])
 
@@ -96,16 +95,35 @@ def prepare_features(order_dict):
                 segment_values == i
             ).astype(int)
 
+    # Identify missing features.
     missing_features = [
         col for col in FEATURE_COLUMNS
         if col not in input_df.columns
     ]
 
-    if missing_features:
+    # Missing categorical dummy columns should be zero.
+    dummy_prefixes = (
+        "city_tier_",
+        "cuisine_category_",
+        "payment_mode_",
+        "weather_",
+        "segment_"
+    )
+
+    missing_non_dummy = [
+        col for col in missing_features
+        if not col.startswith(dummy_prefixes)
+    ]
+
+    if missing_non_dummy:
         raise ValueError(
-            f"Missing required features: {missing_features}"
+            f"Missing required features: {missing_non_dummy}"
         )
 
+    for col in missing_features:
+        input_df[col] = 0
+
+    # Return features in the exact training order.
     return input_df[FEATURE_COLUMNS]
 
 
@@ -119,9 +137,10 @@ def predict_one(order_dict):
 
     input_df = prepare_features(order_dict)
 
+    input_array = input_df.to_numpy(dtype=np.float32)
+
     refund_probability = model.predict_proba(
-        input_df
-    )[0][1]
+    input_array)[0][1]
 
     risk_prediction = (
         "High Risk"

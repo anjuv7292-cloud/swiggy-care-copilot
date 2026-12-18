@@ -1,5 +1,7 @@
 .venv/
 .venv-1/
+.venv312/
+.vscode/
 __pycache__/
 *.pyc
 .DS_Store
