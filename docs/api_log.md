@@ -19,7 +19,7 @@ All request and response pairs below were captured from actual local API calls. 
 #### Request 1
 
 - HTTP status: **200**
-- Response time: **705.525 ms**
+- Response time: **558.844 ms**
 
 **Request JSON**
 
@@ -63,7 +63,7 @@ All request and response pairs below were captured from actual local API calls. 
 #### Request 2
 
 - HTTP status: **200**
-- Response time: **540.986 ms**
+- Response time: **534.874 ms**
 
 **Request JSON**
 
@@ -107,7 +107,7 @@ All request and response pairs below were captured from actual local API calls. 
 #### Request 3
 
 - HTTP status: **422**
-- Response time: **2.363 ms**
+- Response time: **0.809 ms**
 
 **Request JSON**
 
@@ -360,7 +360,7 @@ All request and response pairs below were captured from actual local API calls. 
 #### Request 1
 
 - HTTP status: **200**
-- Response time: **141.683 ms**
+- Response time: **1949.174 ms**
 
 **Request JSON**
 
@@ -382,7 +382,7 @@ All request and response pairs below were captured from actual local API calls. 
 #### Request 2
 
 - HTTP status: **200**
-- Response time: **6.243 ms**
+- Response time: **4.964 ms**
 
 **Request JSON**
 
@@ -404,7 +404,7 @@ All request and response pairs below were captured from actual local API calls. 
 #### Request 3
 
 - HTTP status: **422**
-- Response time: **0.947 ms**
+- Response time: **0.728 ms**
 
 **Request JSON**
 
@@ -440,7 +440,7 @@ All request and response pairs below were captured from actual local API calls. 
 #### Request 1
 
 - HTTP status: **200**
-- Response time: **2127.153 ms**
+- Response time: **1449.720 ms**
 
 **Request JSON**
 
@@ -456,24 +456,12 @@ All request and response pairs below were captured from actual local API calls. 
 ```json
 {
   "session_id": "api-log-session-001",
-  "response": "Your order was delayed by 104 minutes. Under policy P01, you qualify for ₹100 wallet credit.",
+  "response": "Answer: Order ORD000266 was delayed by 104 minutes. Under policy P01 you qualify for INR 100 wallet credit.\n\nSource: [P01]",
   "category": "late_delivery",
   "confidence": 0.9924098253250122,
   "trace": [
     {
-      "thought": "Classified the message and extracted its order reference.",
-      "action": "classify_ticket",
-      "action_input": {
-        "message": "My order ORD000266 was very late."
-      },
-      "observation": {
-        "category": "late_delivery",
-        "confidence": 0.9924098253250122,
-        "order_id": "ORD000266"
-      }
-    },
-    {
-      "thought": "Retrieve order details before performing further order actions.",
+      "thought": "R3: the message contains the well-formed order ID ORD000266, so look it up and check P01 compensation, whatever the category (late_delivery).",
       "action": "get_order_details",
       "action_input": {
         "order_id": "ORD000266"
@@ -490,7 +478,7 @@ All request and response pairs below were captured from actual local API calls. 
       }
     },
     {
-      "thought": "Calculate compensation using policy P01.",
+      "thought": "Apply policy P01 to the order's delay.",
       "action": "check_delay_compensation",
       "action_input": {
         "order_id": "ORD000266"
@@ -501,6 +489,26 @@ All request and response pairs below were captured from actual local API calls. 
         "compensation_inr": 100,
         "policy_id": "P01"
       }
+    },
+    {
+      "thought": "Add the key facts, the buffer view and the two most similar earlier turns to the prompt.",
+      "action": "memory_recall",
+      "action_input": {
+        "query": "My order ORD000266 was very late.",
+        "k": 2
+      },
+      "observation": []
+    },
+    {
+      "thought": "Answer from the first context chunk (the tool result or the policy).",
+      "action": "mock_llm",
+      "action_input": {
+        "context_tags": [
+          "P01",
+          "TOOL get_order_details"
+        ]
+      },
+      "observation": "Answer: Order ORD000266 was delayed by 104 minutes. Under policy P01 you qualify for INR 100 wallet credit.\n\nSource: [P01]"
     }
   ]
 }
@@ -509,7 +517,7 @@ All request and response pairs below were captured from actual local API calls. 
 #### Request 2
 
 - HTTP status: **200**
-- Response time: **19.712 ms**
+- Response time: **26.595 ms**
 
 **Request JSON**
 
@@ -525,24 +533,12 @@ All request and response pairs below were captured from actual local API calls. 
 ```json
 {
   "session_id": "api-log-session-001",
-  "response": "Your order was delayed by 104 minutes. Under policy P01, you qualify for ₹100 wallet credit.",
+  "response": "Answer: Order ORD000266 was delayed by 104 minutes. Under policy P01 you qualify for INR 100 wallet credit.\n\nSource: [P01]",
   "category": "refund_status",
   "confidence": 0.4092941880226135,
   "trace": [
     {
-      "thought": "Classified the message and extracted its order reference.",
-      "action": "classify_ticket",
-      "action_input": {
-        "message": "Will I get any compensation for that order?"
-      },
-      "observation": {
-        "category": "refund_status",
-        "confidence": 0.4092941880226135,
-        "order_id": "ORD000266"
-      }
-    },
-    {
-      "thought": "Retrieve order details before performing further order actions.",
+      "thought": "R4: no order ID in the message, but it is about lateness or compensation, so use the remembered order ORD000266.",
       "action": "get_order_details",
       "action_input": {
         "order_id": "ORD000266"
@@ -559,7 +555,7 @@ All request and response pairs below were captured from actual local API calls. 
       }
     },
     {
-      "thought": "Calculate compensation using policy P01.",
+      "thought": "Apply policy P01 to the order's delay.",
       "action": "check_delay_compensation",
       "action_input": {
         "order_id": "ORD000266"
@@ -570,6 +566,32 @@ All request and response pairs below were captured from actual local API calls. 
         "compensation_inr": 100,
         "policy_id": "P01"
       }
+    },
+    {
+      "thought": "Add the key facts, the buffer view and the two most similar earlier turns to the prompt.",
+      "action": "memory_recall",
+      "action_input": {
+        "query": "Will I get any compensation for that order?",
+        "k": 2
+      },
+      "observation": [
+        {
+          "turn_number": 1,
+          "text": "My order ORD000266 was very late.",
+          "similarity": 0.36931729316711426
+        }
+      ]
+    },
+    {
+      "thought": "Answer from the first context chunk (the tool result or the policy).",
+      "action": "mock_llm",
+      "action_input": {
+        "context_tags": [
+          "P01",
+          "TOOL get_order_details"
+        ]
+      },
+      "observation": "Answer: Order ORD000266 was delayed by 104 minutes. Under policy P01 you qualify for INR 100 wallet credit.\n\nSource: [P01]"
     }
   ]
 }
@@ -578,7 +600,7 @@ All request and response pairs below were captured from actual local API calls. 
 #### Request 3
 
 - HTTP status: **422**
-- Response time: **1.018 ms**
+- Response time: **0.653 ms**
 
 **Request JSON**
 
