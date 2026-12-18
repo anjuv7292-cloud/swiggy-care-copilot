@@ -299,3 +299,19 @@ The Sentence Embedding + MLP model was selected for subsequent care-routing task
 
 The selected model is saved as `models/ticket_mlp_v1.pt`.
 
+### 5.5 Overfitting Check
+
+| Model | Train Macro-F1 | Test Macro-F1 | Gap |
+|---|---:|---:|---:|
+| TF-IDF + Logistic Regression | 0.9680 | 0.9500 | 0.0180 |
+| Sentence Embedding + MLP | 0.9986 | 0.9722 | 0.0264 |
+
+Overfitting happens when a model memorises the training tickets instead of learning general patterns, so it scores much higher on the training data than on new, unseen tickets. Both models score only slightly lower on the test set than on the training set (gaps of 0.0180 and 0.0264), so there is no strong sign of overfitting on this data.
+
+### 5.6 Model Selection on the Test Set
+
+The final classifier was chosen by comparing both models on the same 180-ticket test set, without a separate validation set. This means the reported test score is slightly optimistic, because the test set was also used to make the selection decision.
+
+### 5.7 Limitations
+
+The synthetic tickets are generated from a small number of templates per category: only 673 of the 900 ticket texts are unique, and 105 of the 180 test tickets have an identical cleaned text in the training set. High test scores therefore partly reflect recognising repeated templates, and real customer tickets, which are more varied, would likely score lower.
