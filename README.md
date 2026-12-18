@@ -1,145 +1,411 @@
 # Swiggy Care Copilot
 
-Swiggy Care Copilot is a Python project for exploring customer-care operations and building a support assistant around synthetic Swiggy-style order data. The repository currently includes data generation, audit and cleaning utilities, feature engineering, a care-policy handbook, and 900 labeled support tickets across six categories.
+An integrated, AI-powered customer support assistant for Swiggy-style food delivery operations. The project combines customer segmentation, refund-risk prediction, ticket classification, policy retrieval (RAG), conversation memory, and a FastAPI service.
 
-The project is designed for local, reproducible experimentation. It also identifies a few model and agent components that are scaffolded but not yet implemented.
+Built using synthetic order and support-ticket datasets, the system demonstrates how machine learning and retrieval-based AI can support customer-care teams with faster, more consistent and policy-grounded responses.
 
-## Project goals
+## Project objectives
 
-- Audit and clean a synthetic order dataset.
-- Engineer delivery, customer, and order features.
-- Explore refund risk patterns.
-- Classify customer-support tickets.
-- Retrieve relevant care policies to ground support responses.
-- Provide an agent workflow that combines data, text, retrieval, and policy context.
+- Prepare and analyze synthetic order and customer data.
+- Segment customers using K-Means clustering.
+- Predict refund risk using machine learning.
+- Classify customer-support tickets using NLP.
+- Retrieve relevant customer-care policies using hybrid search.
+- Build an integrated agent with tools, reasoning traces and conversation memory.
+- Expose the system through a REST API using FastAPI.
+- Evaluate model performance, fairness considerations and responsible AI requirements.
 
-## Repository layout
+## System architecture
 
 ```text
-.
-├── app.py                  # Application entry point (planned)
-├── data/
-│   ├── raw/
-│   │   ├── orders.csv      # 4,080 raw order records
-│   │   ├── tickets.csv     # 900 labeled support tickets
-│   │   └── policies.md     # Care policy handbook
-│   └── processed/
-│       ├── orders_clean.csv
-│       └── orders_features.csv
-├── docs/
-│   ├── data_audit.md       # Dataset audit and cleaning report
-│   └── eda_findings.md     # Exploratory analysis findings
-├── models/
-│   └── model_registry.md   # Model registry (planned)
-├── prompts/
-│   └── system_prompt.md    # Copilot system prompt (planned)
-└── src/
-    ├── generate_data.py    # Generates the synthetic datasets
-    ├── run_audit.py        # Audits and performs exploratory analysis
-    ├── run_cleaning.py     # Produces the cleaned order dataset
-    ├── run_features.py     # Builds the feature dataset
-    ├── data.py             # Dataset loading and cleaning helpers
-    ├── features.py         # Feature engineering helpers
-    └── ...                 # Agent and modeling components under development
+                    Customer / API Request
+                             |
+                             v
+                      FastAPI (app.py)
+                             |
+             +---------------+---------------+
+             |               |               |
+             v               v               v
+        Refund Risk       Ticket Triage    Customer Ask
+        Prediction        Classification       |
+             |               |                v
+             v               v          Integrated Agent
+        XGBoost Model     Sentence             |
+                          Embeddings      +----+----+
+                                          |         |
+                                          v         v
+                                      Agent Tools  Memory
+                                          |         |
+                              +-----------+         |
+                              |                     |
+                         Order Lookup          Key Facts
+                         Compensation          Buffer
+                         Risk Prediction       Vector Recall
+                         Policy Search
+                              |
+                              v
+                       Hybrid Policy RAG
+                              |
+                              v
+                     Grounded Response
 ```
 
-## Datasets
+## Repository structure
+
+```text
+swiggy-care-copilot/
+├── app.py
+├── data/
+│   ├── raw/
+│   │   ├── orders.csv
+│   │   ├── tickets.csv
+│   │   └── policies.md
+│   └── processed/
+│       ├── orders_clean.csv
+│       ├── orders_features.csv
+│       ├── orders_model.csv
+│       ├── customer_segments.csv
+│       ├── ticket_embeddings.npy
+│       ├── policy_section_embeddings.npy
+│       └── policy_fixed_embeddings.npy
+├── docs/
+│   ├── agent_report.md
+│   ├── api_log.md
+│   ├── data_audit.md
+│   ├── eda_findings.md
+│   ├── modelling_report.md
+│   ├── rag_report.md
+│   └── text_report.md
+├── models/
+│   ├── model_v1.pkl
+│   ├── model_v2.pkl
+│   ├── segmenter.pkl
+│   ├── ticket_mlp_v1.pt
+│   └── ticket_tfidf_v1.pkl
+├── prompts/
+│   └── system_prompt.md
+├── scripts/
+│   └── generate_api_log.py
+├── src/
+│   ├── agent.py
+│   ├── data.py
+│   ├── features.py
+│   ├── llm.py
+│   ├── memory.py
+│   ├── predict.py
+│   ├── rag.py
+│   ├── refund_model_worker.py
+│   ├── text.py
+│   └── tools.py
+├── requirements.txt
+└── README.md
+```
+
+## Dataset description
 
 ### Orders
 
-`data/raw/orders.csv` contains 4,080 rows and 21 columns. It includes:
+The raw order dataset contains 4,080 records. After removing 80 duplicate records, the cleaned dataset contains 4,000 orders.
 
-- Order and customer identifiers
-- Order date, time, city, cuisine, payment, weather, and membership details
-- Item count and order value
-- Delivery distance and promised/actual delivery times
-- Restaurant rating and customer tenure
-- Refund-request outcome
+Features include:
 
-The raw data contains 80 duplicate rows and missing values in `restaurant_rating` and `customer_age`. The cleaning pipeline removes duplicates and median-imputes missing numeric values.
+- Order and customer identifiers.
+- Order date, hour, city and city tier.
+- Cuisine, payment mode, weather and membership.
+- Order value, item count and delivery distance.
+- Promised and actual delivery times.
+- Restaurant rating and customer information.
+- Refund-request outcome.
 
-### Support tickets
+Missing numeric values are handled during cleaning, including median imputation for relevant fields.
 
-`data/raw/tickets.csv` contains 900 ticket records with:
+### Customer support tickets
 
-| Column | Description |
-|---|---|
-| `ticket_id` | Unique ticket identifier |
-| `order_id` | Associated order identifier |
-| `ticket_text` | Customer message |
-| `category` | One of six support categories |
+The ticket dataset contains 900 labeled support tickets across six categories:
 
-The ticket categories are `late_delivery`, `wrong_or_missing_item`, `payment_failure`, `refund_status`, `food_quality`, and `app_or_account`.
+1. `late_delivery`
+2. `wrong_or_missing_item`
+3. `payment_failure`
+4. `refund_status`
+5. `food_quality`
+6. `app_or_account`
 
-### Care policies
+### Policy handbook
 
-`data/raw/policies.md` defines policy sections P01 through P12, covering delivery compensation, refund timelines, item issues, food quality, payments, cancellations, app support, membership benefits, and escalation.
+The policy handbook contains 12 sections, P01–P12, covering delivery compensation, refunds, missing items, food quality, payments, cancellations, promotions, membership benefits and escalation.
 
-## Setup
+All datasets are synthetic and intended for experimentation, not real customer decisions.
 
-Run the project from the repository root.
+## Installation and setup
+
+Python 3.12 is recommended for the tested environment.
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
+git clone https://github.com/anjuv7292-cloud/swiggy-care-copilot.git
+cd swiggy-care-copilot
+
+python3.12 -m venv .venv312
+source .venv312/bin/activate
+
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-## Usage
+Some model dependencies, including PyTorch, Sentence Transformers and XGBoost, must also be installed as specified by the project environment.
 
-### Regenerate the synthetic data
+## Running the API
 
-```bash
-python src/generate_data.py
-```
-
-This writes `data/raw/orders.csv`, `data/raw/tickets.csv`, and `data/raw/policies.md`. The generator uses a fixed random seed for reproducible output.
-
-### Audit the order data
+Start the server from the project root:
 
 ```bash
-python src/run_audit.py
+python -m uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-The audit reports dataset shape, types, missing values, duplicates, descriptive statistics, IQR outliers, refund correlations, and refund rates by relevant segments.
+API documentation is available at:
 
-### Clean the order data
+- Swagger UI: http://127.0.0.1:8000/docs
+- ReDoc: http://127.0.0.1:8000/redoc
 
-```bash
-python src/run_cleaning.py
-```
+### API endpoints
 
-This writes `data/processed/orders_clean.csv`, with duplicate records removed and missing values median-imputed.
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/health` | API health and model version |
+| POST | `/predict-risk` | Predict refund risk for an order |
+| POST | `/triage` | Classify a customer support ticket |
+| POST | `/ask` | Run the integrated customer-care agent |
 
-### Build features
+The `/ask` endpoint accepts a message and session ID. A separate conversation memory is maintained for each session during the running application process.
 
-```bash
-python src/run_features.py
-```
+Invalid request payloads are rejected using HTTP 422 validation responses.
 
-This writes `data/processed/orders_features.csv`. Feature engineering adds date components, delivery delay metrics, order value per item, distance bands, membership codes, and one-hot encoded categorical columns.
+## Results summary
 
-## Key findings
+The following table summarizes the evaluated models and retrieval results.
 
-The current EDA report highlights several patterns:
+| Component | Model / Method | Evaluation result |
+|---|---|---:|
+| Customer segmentation | K-Means, K=3 | Silhouette 0.7000 |
+| Refund risk | Tuned XGBoost | Test ROC AUC 0.7923 |
+| Refund risk | Tuned XGBoost | Test recall 0.6235 |
+| Refund risk | Tuned XGBoost | Test F1 0.3510 |
+| Ticket classification | TF-IDF + Logistic Regression | Macro-F1 0.9500 |
+| Ticket classification | Sentence embeddings + MLP | Macro-F1 0.9722 |
+| Policy retrieval | Section semantic retrieval | Hit@1 91.67% |
+| Policy retrieval | Section semantic retrieval | Hit@3 100% |
+| Hybrid RAG | Policy citation evaluation | 12/12 correct |
+| Hybrid RAG | Out-of-scope evaluation | 3/3 correctly refused |
 
-- 421 order values and 108 actual delivery times are IQR outliers.
-- Rainy-weather orders have a higher refund rate than clear-weather orders.
-- Tier-2 city orders have a higher refund rate than Metro orders.
-- Actual delivery delay has the strongest numeric correlation with `refund_requested` among the analyzed columns.
+### Refund-risk model comparison
 
-See [`docs/data_audit.md`](docs/data_audit.md) and [`docs/eda_findings.md`](docs/eda_findings.md) for the complete reports.
+The tuned XGBoost model was selected as the champion candidate based on cross-validation ROC AUC.
 
-## Development status
+| Metric | Tuned XGBoost |
+|---|---:|
+| Best cross-validation ROC AUC | 0.7725 |
+| Test ROC AUC | 0.7923 |
+| Test precision | 0.2442 |
+| Test recall | 0.6235 |
+| Test F1-score | 0.3510 |
+| Decision threshold | 0.40 |
 
-The data preparation pipeline is implemented. The agent, retrieval, language-model, modeling, text classification, memory, and segment components are currently repository stubs or are under development.
+The model prioritizes recall to help identify potentially high-risk orders. Its relatively low precision means that many flagged orders will not ultimately require a refund.
 
-Planned work includes:
+Detailed evaluation results are available in `docs/modelling_report.md`.
 
-- Ticket text preprocessing and classification
-- Refund-risk modeling
-- Policy document retrieval
-- Tool and memory integration
-- A conversational entry point in `app.py`
-- Model and evaluation tracking
+### Batch and real-time prediction
+
+The prediction implementation supports both single-order and batch inference.
+
+| Measurement | Result |
+|---|---:|
+| 100 individual predictions | 0.9745 seconds |
+| Average individual prediction | 9.745 ms |
+| Batch prediction of 4,000 orders | 0.0277 seconds |
+| Average batch processing time per order | 0.007 ms |
+| Maximum difference across 20 parity checks | 0.0 |
+
+The 20-order parity test confirmed that batch and individual predictions matched within a tolerance of 1e-9.
+
+Real-time inference is appropriate for an individual customer-care interaction. Batch inference is useful for periodic monitoring and large-scale operational analysis.
+
+## Model card: Refund-risk prediction
+
+### Model purpose
+
+The refund-risk model estimates the probability that an order will result in a refund request.
+
+Its intended uses include:
+
+- Prioritizing orders for customer-care review.
+- Identifying potentially high-risk delivery experiences.
+- Supporting operational analysis of refund patterns.
+- Helping human agents investigate customer issues.
+
+### Intended users
+
+Customer-care teams, operations analysts and project evaluators.
+
+### Training data
+
+- 4,000 cleaned synthetic orders.
+- Features include delivery delays, order characteristics, customer activity and categorical order information.
+- Target: `refund_requested`.
+
+The dataset does not represent actual Swiggy customer transactions.
+
+### Performance
+
+The selected tuned XGBoost candidate achieved:
+
+- Test ROC AUC: 0.7923.
+- Test recall: 0.6235.
+- Test precision: 0.2442.
+- Test F1-score: 0.3510.
+
+A decision threshold of 0.40 is used for the high-risk flag.
+
+### Explainability
+
+Feature-importance and permutation-importance analysis identified delivery delay ratio and delay duration among the strongest predictors.
+
+The model's predictions should be interpreted as risk estimates, not explanations of individual customer behavior.
+
+### Fairness findings
+
+A Metro versus Tier-2 comparison was conducted at the 0.40 threshold.
+
+| Measure | Metro | Tier-2 |
+|---|---:|---:|
+| Risky prediction share | 41.80% | 55.42% |
+| Recall | 80.60% | 83.33% |
+| Precision | 20.38% | 16.30% |
+
+The difference in risky prediction share is 13.62 percentage points.
+
+The Tier-2 subgroup has only 18 actual refund cases in the test set, so these estimates have limited statistical reliability.
+
+Fairness across all customer groups has not been established. Further evaluation using representative real-world data and additional subgroup analysis would be required before deployment.
+
+### Limitations
+
+- Training and evaluation data are synthetic.
+- The model may not generalize to actual delivery operations.
+- Low precision can generate unnecessary reviews.
+- Subgroup fairness estimates are limited by small sample sizes.
+- Data and policy changes can cause model drift.
+- Model probabilities should not be treated as guaranteed outcomes.
+
+### Human oversight
+
+**High-risk predictions must be reviewed by a human customer-care agent.**
+
+The model must not automatically deny refunds, restrict customers or make final compensation decisions. Refund eligibility must be determined using the applicable policy and verified order information.
+
+## Monitoring and retraining plan
+
+The following are proposed operational monitoring triggers, not currently active production alerts.
+
+| Monitoring signal | Proposed trigger | Recommended action |
+|---|---|---|
+| Refund rate | More than 15%, or deviation of 3 percentage points from the 10.675% baseline | Investigate changes in customer and delivery patterns |
+| Delivery delays | 95th percentile delay above 90 minutes or a 20% week-over-week increase | Review delivery operations and feature distributions |
+| Ticket category mix | Any category changes by more than 10 percentage points | Investigate new issue patterns and consider retraining the classifier |
+| High-risk prediction share | Changes by more than 10 percentage points | Check feature drift and prediction calibration |
+| Model performance | ROC AUC falls below 0.75 on a newly labeled evaluation set | Investigate degradation and retrain if justified |
+
+Recommended monitoring frequency:
+
+- Weekly: delivery delays, refund rates and ticket category distribution.
+- Monthly: prediction distributions, subgroup fairness and model performance.
+- After major policy or feature changes: evaluate the affected retrieval and prediction components.
+
+Retraining should use updated, quality-checked and appropriately representative labeled data. Every new model should be evaluated against the existing champion before replacement.
+
+## Versioning and reproducibility
+
+### Current Git strategy
+
+Git currently tracks:
+
+- Source code and API implementation.
+- Requirements and project configuration.
+- Evaluation reports and documentation.
+- Synthetic raw and processed datasets.
+- Trained model files and embedding artifacts.
+
+This makes the current project reproducible from its Git repository, although large data and binary artifacts increase repository size.
+
+### DVC strategy
+
+DVC has not yet been configured in this repository.
+
+For future development, DVC is recommended for larger datasets, frequently updated training data, model artifacts and generated embeddings.
+
+A future DVC setup should version:
+
+- Raw and processed datasets.
+- Feature datasets.
+- Trained model versions.
+- Embedding stores and other large generated artifacts.
+
+Git should continue tracking source code, configuration, documentation and DVC metadata files.
+
+### Why versioning matters
+
+Reproducing a prediction requires knowing which dataset, feature schema, model version and decision threshold were used.
+
+Versioning these artifacts helps:
+
+- Compare model performance across releases.
+- Reproduce training and evaluation results.
+- Investigate prediction changes.
+- Roll back to a previous model when necessary.
+- Maintain an auditable model-development history.
+
+## Responsible AI checklist
+
+| Requirement | Status | Evidence / explanation |
+|---|---|---|
+| 1. Data representativeness | Partial | Synthetic data provides controlled experimentation but does not represent the full real-world customer population. |
+| 2. Missing values and outliers | Met for project pipeline | Data audit, duplicate removal, missing-value handling and outlier analysis are documented in `docs/data_audit.md`. |
+| 3. Bias across groups | Partial | Metro versus Tier-2 fairness analysis is documented in `docs/modelling_report.md`; further subgroup evaluation is needed. |
+| 4. Model stability | Met for evaluated experiments | Stratified train/test evaluation and cross-validation were performed and documented. |
+| 5. Explainability | Met for evaluated experiments | Feature importance and permutation importance were analyzed. |
+| 6. Privacy | Met for synthetic project data | The project uses synthetic customer and order data, not actual customer records. |
+| 7. Human oversight | Met as a system rule | High-risk cases require human review; automated refund denial is not permitted. |
+| 8. Continuous monitoring | Partial | Monitoring signals and retraining triggers are documented, but live production monitoring is not deployed. |
+
+## Project reports
+
+Detailed methodology and evaluation results are documented in:
+
+- `docs/data_audit.md` — dataset quality and cleaning.
+- `docs/eda_findings.md` — exploratory data analysis.
+- `docs/modelling_report.md` — customer segmentation and refund-risk modelling.
+- `docs/text_report.md` — ticket classification.
+- `docs/rag_report.md` — policy retrieval evaluation.
+- `docs/agent_report.md` — agent workflow, tool execution and conversation memory.
+- `docs/api_log.md` — real API request/response logs and performance benchmarks.
+
+## Technology stack
+
+- Python 3.12
+- Pandas and NumPy
+- Scikit-learn
+- XGBoost
+- PyTorch
+- Sentence Transformers
+- NLTK
+- FastAPI
+- Uvicorn
+- Joblib
+- Git
+
+## Scope and disclaimer
+
+Swiggy Care Copilot is an educational capstone project demonstrating data science, machine learning, NLP, retrieval-augmented generation, agent design and API integration.
+
+It is not an official Swiggy product and is not approved for real customer-care decisions. All order records, tickets and policies are synthetic or created for this project.
+
+Any real-world deployment would require representative data, security and privacy reviews, operational integration, model validation and human oversight.
