@@ -186,6 +186,8 @@ python src/ticket_embeddings.py
 python src/ticket_mlp.py
 python src/compare_ticket_models.py
 python src/rag.py
+python scripts/run_agent_session.py
+python scripts/run_agent_scenarios.py
 ```
 
 To regenerate the API log, start the server in one terminal with `uvicorn app:app --reload`, then run `python scripts/generate_api_log.py` in another terminal. The API must be running for the log-generation script.
@@ -427,7 +429,7 @@ Detailed methodology and evaluation results are documented in:
 
 ## Versions used
 
-The exact dependency versions are pinned in `requirements.txt`.
+The exact dependency versions are pinned in `requirements.txt`. Tested with Python 3.12.16.
 
 | Package | Version |
 |---|---:|
@@ -444,7 +446,6 @@ The exact dependency versions are pinned in `requirements.txt`.
 | nltk | 3.10.4 |
 | sentence-transformers | 6.3.0 |
 | torch | 2.16.0 |
-| typer | 0.29.4 |
 | xgboost | 3.4.1 |
 
 ## Technology stack
