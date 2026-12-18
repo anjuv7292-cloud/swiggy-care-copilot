@@ -1,76 +1,92 @@
 # Data Audit Report
 
 ## 1. Dataset Overview
-Dataset shape:
- (4080, 21)
 
-## 2. Column Data types
-Column data types:
-order_id                    str
-customer_id                 str
-order_date                  str
-order_hour                int64
-city                        str
-city_tier                   str
-cuisine_category            str
-membership_level            str
-payment_mode                str
-weather                     str
-items_count               int64
-order_value_inr           int64
-delivery_distance_km    float64
-promised_eta_min          int64
-actual_delivery_min       int64
-restaurant_rating       float64
-customer_age            float64
-customer_tenure_days      int64
-orders_last_90d           int64
-avg_order_value_inr       int64
-refund_requested          int64
-dtype: object
+| Item | Value |
+|---|---|
+| Rows | 4080 |
+| Columns | 21 |
+| Source | `data/raw/orders.csv` (raw file, before cleaning) |
+
+## 2. Column Data Types
+
+| column | dtype | non_null |
+|---|---|---|
+| order_id | str | 4080 |
+| customer_id | str | 4080 |
+| order_date | str | 4080 |
+| order_hour | int64 | 4080 |
+| city | str | 4080 |
+| city_tier | str | 4080 |
+| cuisine_category | str | 4080 |
+| membership_level | str | 4080 |
+| payment_mode | str | 4080 |
+| weather | str | 4080 |
+| items_count | int64 | 4080 |
+| order_value_inr | int64 | 4080 |
+| delivery_distance_km | float64 | 4080 |
+| promised_eta_min | int64 | 4080 |
+| actual_delivery_min | int64 | 4080 |
+| restaurant_rating | float64 | 3911 |
+| customer_age | float64 | 3885 |
+| customer_tenure_days | int64 | 4080 |
+| orders_last_90d | int64 | 4080 |
+| avg_order_value_inr | int64 | 4080 |
+| refund_requested | int64 | 4080 |
 
 ## 3. Missing Values
-Missing values:
-order_id                  0
-customer_id               0
-order_date                0
-order_hour                0
-city                      0
-city_tier                 0
-cuisine_category          0
-membership_level          0
-payment_mode              0
-weather                   0
-items_count               0
-order_value_inr           0
-delivery_distance_km      0
-promised_eta_min          0
-actual_delivery_min       0
-restaurant_rating       169
-customer_age            195
-customer_tenure_days      0
-orders_last_90d           0
-avg_order_value_inr       0
-refund_requested          0
-dtype: int64
+
+| column | missing | missing_% |
+|---|---|---|
+| order_id | 0 | 0 |
+| customer_id | 0 | 0 |
+| order_date | 0 | 0 |
+| order_hour | 0 | 0 |
+| city | 0 | 0 |
+| city_tier | 0 | 0 |
+| cuisine_category | 0 | 0 |
+| membership_level | 0 | 0 |
+| payment_mode | 0 | 0 |
+| weather | 0 | 0 |
+| items_count | 0 | 0 |
+| order_value_inr | 0 | 0 |
+| delivery_distance_km | 0 | 0 |
+| promised_eta_min | 0 | 0 |
+| actual_delivery_min | 0 | 0 |
+| restaurant_rating | 169 | 4.14 |
+| customer_age | 195 | 4.78 |
+| customer_tenure_days | 0 | 0 |
+| orders_last_90d | 0 | 0 |
+| avg_order_value_inr | 0 | 0 |
+| refund_requested | 0 | 0 |
+
+Only restaurant_rating and customer_age have missing values. Both are filled with the median (section 6.2).
 
 ## 4. Duplicate Records
-Duplicate rows:
-80
+
+| Check | Value |
+|---|---|
+| Fully duplicated rows | 80 |
+| Rows after removing duplicates | 4000 |
 
 ## 5. Descriptive Statistics
-Descriptive statistics:
-        order_hour  items_count  order_value_inr  ...  orders_last_90d  avg_order_value_inr  refund_requested
-count  4080.000000  4080.000000      4080.000000  ...      4080.000000          4080.000000       4080.000000
-mean     17.283333     3.589216       397.343873  ...        10.912990           370.720343          0.106863
-std       3.780392     1.583620       370.399715  ...         5.775062           184.174252          0.308977
-min      10.000000     1.000000        95.000000  ...         1.000000           156.000000          0.000000
-25%      14.000000     2.000000       244.750000  ...         5.000000           262.000000          0.000000
-50%      18.000000     3.000000       312.000000  ...        13.000000           298.500000          0.000000
-75%      20.000000     5.000000       430.000000  ...        15.000000           355.000000          0.000000
-max      23.000000     9.000000      8874.000000  ...        22.000000           963.000000          1.000000
 
-[8 rows x 12 columns]
+All 12 numeric columns of the raw file (no columns hidden).
+
+| column | count | mean | std | min | 25% | 50% | 75% | max |
+|---|---|---|---|---|---|---|---|---|
+| order_hour | 4080 | 17.28 | 3.78 | 10 | 14 | 18 | 20 | 23 |
+| items_count | 4080 | 3.59 | 1.58 | 1 | 2 | 3 | 5 | 9 |
+| order_value_inr | 4080 | 397.34 | 370.40 | 95 | 244.75 | 312 | 430 | 8874 |
+| delivery_distance_km | 4080 | 4.13 | 2.37 | 0.40 | 2.40 | 3.70 | 5.40 | 14 |
+| promised_eta_min | 4080 | 36.51 | 9.92 | 15 | 29 | 35 | 42 | 80 |
+| actual_delivery_min | 4080 | 50.96 | 18.84 | 13 | 39 | 49 | 59 | 290 |
+| restaurant_rating | 3911 | 4.08 | 0.49 | 2.50 | 3.70 | 4.10 | 4.40 | 5 |
+| customer_age | 3885 | 40.80 | 13.89 | 18 | 28 | 41 | 53 | 65 |
+| customer_tenure_days | 4080 | 557.57 | 293.42 | 3 | 417.75 | 588 | 755 | 1309 |
+| orders_last_90d | 4080 | 10.91 | 5.78 | 1 | 5 | 13 | 15 | 22 |
+| avg_order_value_inr | 4080 | 370.72 | 184.17 | 156 | 262 | 298.50 | 355 | 963 |
+| refund_requested | 4080 | 0.11 | 0.31 | 0 | 0 | 0 | 0 | 1 |
 
 ## 6. Data Cleaning Decisions
 
@@ -150,7 +166,7 @@ The cleaned dataset was saved as `data/processed/orders_clean.csv`.
 | Upper fence (Q3 + 1.5 x IQR) | 705 |
 | Orders flagged in the clean data | 410 (10.25%) |
 
-The 421 outliers in eda_findings.md were counted on the raw file, which still contained the 80 duplicate rows. After duplicates are removed, 410 orders are flagged. This is far more than the 8 injected extreme values (INR 4,500 to 9,000) because order values are strongly right-skewed (skewness 12.34), so many ordinary larger orders also pass the upper fence. Deleting them would be wrong: they are real orders from real customers, and removing about 10% of the data would also remove genuine refund cases. They are flagged in is_high_value_order and kept.
+On the raw file, which still contained the 80 duplicate rows, the IQR rule flags 421 orders. eda_findings.md uses the 4,000 cleaned rows, where 410 orders are flagged. This is far more than the 8 injected extreme values (INR 4,500 to 9,000) because order values are strongly right-skewed (skewness 12.59 on the 4,000 cleaned rows), so many ordinary larger orders also pass the upper fence. Deleting them would be wrong: they are real orders from real customers, and removing about 10% of the data would also remove genuine refund cases. They are flagged in is_high_value_order and kept.
 
 The data does not always follow the policy handbook. For example, 1 Cash on Delivery order is above the INR 2,000 cap in policy P06.
 

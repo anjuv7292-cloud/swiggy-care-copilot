@@ -176,8 +176,10 @@ pip install -r requirements.txt
 Use the Python 3.12 environment and run commands from the project root in this order:
 
 ```bash
+python src/generate_data.py
 python src/run_audit.py
 python src/run_cleaning.py
+python scripts/make_eda_tables.py
 python src/run_features.py
 python src/segments.py
 python src/train.py
