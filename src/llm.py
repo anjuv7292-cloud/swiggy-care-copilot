@@ -2,7 +2,6 @@
 from pathlib import Path
 import re
 
-from typer import prompt
 
 from src.rag import hybrid_retrieve
 

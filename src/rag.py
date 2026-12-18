@@ -247,7 +247,7 @@ def retrieve(query, k=3, store="data/processed/policy_section_store.json"):
 
     policy_store = load_policy_store(store)
 
-    model = SentenceTransformer(MODEL_NAME, local_files_only=True)
+    model = SentenceTransformer(MODEL_NAME)
 
     query_embedding = model.encode(
         [query],
