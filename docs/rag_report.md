@@ -76,17 +76,32 @@ Twelve in-scope questions were evaluated using three retrieval methods.
 
 ### Keyword Retrieval Failure Analysis
 
-Keyword retrieval failed to place the correct policy in its top three for the unresolved-complaint question. It matched the words "days" and "not", which were insufficient to identify the escalation policy.
+Questions where the keyword baseline failed at top-1 but section semantic retrieval succeeded, with the vocabulary gap that caused each failure:
 
-It also ranked unrelated policies first for the missing-raita and failed-UPI-payment questions, although semantic retrieval successfully identified the correct policies.
+| Question (brief wording) | Keyword top-1 | Vocabulary gap |
+|---|---|---|
+| They forgot to include my raita | P01 | "forgot to include" vs the policy's "missing or incorrect item"; "raita" never appears in the handbook |
+| Amount debited from my UPI but the order did not go through | P02 | "debited" vs "deducted" and "did not go through" vs "not confirmed"; the shared word "UPI" pulled it to the refund-timeline policy |
+| Nobody solved my issue for three days, who do I talk to? | P02 | "nobody solved" and "talk to" vs "unresolved", "escalated" and "senior care executive"; only "days" matched |
 
-This demonstrates that keyword overlap can be misleading when customers describe the same issue using different words.
+The escalation question was the only keyword miss that stayed outside the top three.
 
 ### Semantic Retrieval Failure Analysis
 
-Section semantic retrieval had no top-three failures.
+**Section chunks:** one top-1 miss and no top-three misses.
 
-For the late-delivery question, it ranked P04 above P01. This may be due to overlapping complaint-related language. However, P01 was still present in the top three, so the correct policy was successfully retrieved.
+- "My food reached after an hour, do I get anything for the wait?" (expected P01, top-1 P04). Likely reason: the question never says "late", "ETA" or "credit", while P04 contains "within 1 hour of delivery" and talks about food, so "food" and "an hour" pulled it to the food-quality policy. P01 was still in the top three.
+
+**Fixed-size chunks (200 characters):** a chunk counts as correct when it overlaps the correct policy. Four questions missed at top-1:
+
+| Question | Expected | Top-1 chunk | Likely reason |
+|---|---|---|---|
+| My food reached after an hour, do I get anything for the wait? | P01 | P03/P04 | The chunk mixes the end of P03 with P04's "within 1 hour of delivery", which matches "an hour" more strongly than P01's wording |
+| The biryani was stone cold and soggy when it arrived | P04 | P02 | P04 is cut across two chunks, so "cold, stale, spilled" is separated from its context; the half about refunds resembles the refund-timeline chunk |
+| Amount debited from my UPI but the order did not go through | P05 | P06/P07 | P05 is cut mid-sentence; a chunk about orders and online payment (P06/P07) shares more words with "order did not go through" |
+| Do Gold members pay delivery fee on small orders? | P11 | P06/P07 | "pay ... orders ... INR" matches the Cash on Delivery chunk ("orders up to 2000 INR must be paid online"), and P11's "free delivery on orders above 199 INR" is split from "Gold members" |
+
+These misses show the main weakness of fixed-size chunking: cutting a policy in the middle separates its key words from each other.
 
 ### Conclusion
 
