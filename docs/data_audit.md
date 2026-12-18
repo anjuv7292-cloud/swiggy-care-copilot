@@ -12,16 +12,16 @@
 
 | column | dtype | non_null |
 |---|---|---|
-| order_id | str | 4080 |
-| customer_id | str | 4080 |
-| order_date | str | 4080 |
+| order_id | object | 4080 |
+| customer_id | object | 4080 |
+| order_date | object | 4080 |
 | order_hour | int64 | 4080 |
-| city | str | 4080 |
-| city_tier | str | 4080 |
-| cuisine_category | str | 4080 |
-| membership_level | str | 4080 |
-| payment_mode | str | 4080 |
-| weather | str | 4080 |
+| city | object | 4080 |
+| city_tier | object | 4080 |
+| cuisine_category | object | 4080 |
+| membership_level | object | 4080 |
+| payment_mode | object | 4080 |
+| weather | object | 4080 |
 | items_count | int64 | 4080 |
 | order_value_inr | int64 | 4080 |
 | delivery_distance_km | float64 | 4080 |
