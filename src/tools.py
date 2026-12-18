@@ -149,7 +149,11 @@ def predict_refund_risk(order_id):
 
 
 def search_policy(query):
-    """Retrieve the three most relevant policy sections for a question."""
+    """Retrieve the three most relevant policy sections for a question.
+
+    Uses pure cosine similarity on the section store (one chunk per policy),
+    the same retrieval as answer() in src/llm.py. No keyword score is mixed in.
+    """
 
     results = retrieve(
         query,
