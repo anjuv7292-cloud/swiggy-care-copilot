@@ -264,18 +264,18 @@ The sentence-embedding MLP achieved a higher Macro-F1 score and fewer classifica
 
 The following table contains ten distinct test tickets incorrectly classified by at least one model.
 
-| Ticket ID | Actual category | TF-IDF prediction | MLP prediction | Possible cause |
-|---|---|---|---|---|
-| T0596 | refund_status | wrong_or_missing_item | wrong_or_missing_item | Multiple issues involving a refund and missing items. |
-| T0547 | refund_status | payment_failure | refund_status | Transaction-related words overlap with payment failure. |
-| T0514 | refund_status | app_or_account | app_or_account | Refund and application crash appear together. |
-| T0177 | wrong_or_missing_item | late_delivery | wrong_or_missing_item | Missing coffee and delayed delivery appear together. |
-| T0646 | food_quality | food_quality | refund_status | Refund-related words compete with food-quality details. |
-| T0744 | food_quality | app_or_account | food_quality | Application crash appears alongside a food-quality complaint. |
-| T0091 | late_delivery | app_or_account | app_or_account | Delivery delay and application malfunction appear together. |
-| T0836 | app_or_account | late_delivery | app_or_account | KYC issue appears alongside delivery delay. |
-| T0685 | food_quality | wrong_or_missing_item | food_quality | Spillage, leaking packaging and missing-item language overlap. |
-| T0756 | app_or_account | payment_failure | payment_failure | Address update and wallet payment failure appear together. |
+| Ticket ID | Ticket text | Actual category | TF-IDF prediction | MLP prediction | Possible cause |
+|---|---|---|---|---|---|
+| T0596 | Cancelled my order last week and the money has not returned, also they packed the wrong item and forgot the extra side, this is urgent!!! | refund_status | wrong_or_missing_item | wrong_or_missing_item | Multiple issues involving a refund and missing items. |
+| T0547 | refund shows processed but I have not received it in my bank, also transaction declined error but balance reduced, thanks | refund_status | payment_failure | refund_status | Transaction-related words overlap with payment failure. |
+| T0514 | cancelled my order last week and the money has not returned, also the app crashes every time I open the cart, thanks order #ORD000755 @support #worstservice | refund_status | app_or_account | app_or_account | Refund and application crash appear together. |
+| T0177 | MY COLD COFFEE WAS NOT IN THE PACKAGE AT ALL, ALSO THE DELIVERY PARTNER IS TAKING FOREVER AND THE TRACKER IS STUCK order #ORD000288 @support #worstservice | wrong_or_missing_item | late_delivery | wrong_or_missing_item | Missing coffee and delayed delivery appear together. |
+| T0646 | The food was cold and tasted stale when it arrived, also i was promised a refund but nothing has come back to my account, this is urgent!!! | food_quality | food_quality | refund_status | Refund-related words compete with food-quality details. |
+| T0744 | FOUND A HAIR IN MY BUTTER NAAN, THIS IS UNHYGIENIC, ALSO THE APP CRASHES EVERY TIME I OPEN THE CART | food_quality | app_or_account | food_quality | Application crash appears alongside a food-quality complaint. |
+| T0091 | the delivery partner is taking forever and the tracker is stuck, also the promo code field does not load and the screen goes blank | late_delivery | app_or_account | app_or_account | Delivery delay and application malfunction appear together. |
+| T0836 | kyc verification is stuck and I cannot continue, also the delivery partner is taking forever and the tracker is stuck | app_or_account | late_delivery | app_or_account | KYC issue appears alongside delivery delay. |
+| T0685 | the masala dosa was spilled everywhere and the packing was leaking, also the item I paid for is missing in the delivery order #ORD001101 | food_quality | wrong_or_missing_item | food_quality | Spillage, leaking packaging and missing-item language overlap. |
+| T0756 | unable to update my delivery address in the application, also the wallet payment did not go through yet money is gone order #ORD001761 | app_or_account | payment_failure | payment_failure | Address update and wallet payment failure appear together. |
 
 ### 5.3 Error Analysis
 
