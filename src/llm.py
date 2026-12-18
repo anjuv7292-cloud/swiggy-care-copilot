@@ -36,10 +36,10 @@ def build_prompt(query, chunks, history=None):
     if history:
         context_parts.append(f"[MEMORY]\n{history}")
 
-    if context_parts:
-        context = "\n\n".join(context_parts)
-    else:
-        context = "[INSUFFICIENT_CONTEXT]"
+    if not chunks:
+        context_parts.insert(0, "[INSUFFICIENT_CONTEXT]")
+
+    context = "\n\n".join(context_parts)
 
     return f"""
 {system_prompt}

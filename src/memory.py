@@ -18,6 +18,8 @@ class Memory:
         self.key_facts = {}
         self.vector_memory = []
         self.turn_number = 0
+        self.view_tokens = 0
+        self.view_dropped = 0
         self._embedding_model = None
 
     def _get_embedding_model(self):
@@ -35,18 +37,16 @@ class Memory:
         """Extract customer name, city and most recent order ID."""
 
         name_match = re.search(
-            r"\b(?:I am|My name is)\s+([A-Za-z]+)",
-            text,
-            re.IGNORECASE
+            r"\b(?i:I am|I'm|My name is)\s+([A-Z][a-zA-Z]+)",
+            text
         )
 
         if name_match:
             self.key_facts["customer_name"] = name_match.group(1)
 
         city_match = re.search(
-            r"\bfrom\s+([A-Za-z][A-Za-z -]*?)(?:[,.!?]|$)",
-            text,
-            re.IGNORECASE
+            r"\b(?i:from)\s+([A-Z][A-Za-z]*(?: [A-Z][A-Za-z]*)*)",
+            text
         )
 
         if city_match:
@@ -102,11 +102,13 @@ class Memory:
             words = len(formatted.split())
 
             if token_count + words > MAX_CONTEXT_TOKENS:
-                continue
+                break
 
             selected.append(formatted)
             token_count += words
 
+        self.view_tokens = token_count
+        self.view_dropped = len(self.buffer) - len(selected)
         selected.reverse()
 
         return "\n".join(selected)
