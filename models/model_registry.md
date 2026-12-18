@@ -12,10 +12,11 @@ Training date: 2026-12-17
 - **Model type:** Logistic Regression
 - **Preprocessing:** StandardScaler
 - **Regularization:** L2
+- **Solver:** liblinear
 - **Maximum iterations:** 2,000
 - **Random state:** 42
-- **5-fold CV ROC AUC:** 0.7636
-- **Test ROC AUC:** 0.7901
+- **5-fold CV ROC AUC:** 0.7637
+- **Test ROC AUC:** 0.7905
 - **Test F1-score:** 0.3429
 - **Purpose:** Baseline model for comparison.
 
