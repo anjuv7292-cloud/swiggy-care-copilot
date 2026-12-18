@@ -3,22 +3,25 @@
 # SWIGGY CARE COPILOT - PREDICTION MODULE
 # --------------------------------------------------
 
-import pandas as pd
-import joblib
 from pathlib import Path
-import numpy as np
 
-# --------------------------------------------------
-# 1. CONFIGURATION
-# --------------------------------------------------
+import joblib
+import numpy as np
+import pandas as pd
+
+from src.features import build_features
+
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 MODEL_DIR = BASE_DIR / "models"
 
-# Selected risk threshold from Part B Task 6
-RISK_THRESHOLD = 0.4
+SEGMENTS_PATH = BASE_DIR / "data" / "processed" / "customer_segments.csv"
 
-# Exact feature order used during model training
+RISK_THRESHOLD = 0.4
+MODEL_VERSION = "v2"
+
+
+# Exact feature order used during model training.
 FEATURE_COLUMNS = [
     "order_hour",
     "items_count",
@@ -59,12 +62,8 @@ FEATURE_COLUMNS = [
 ]
 
 
-# --------------------------------------------------
-# 2. LOAD MODEL
-# --------------------------------------------------
-
-def load_model(version="v2"):
-
+def load_model(version=MODEL_VERSION):
+    """Load the selected refund-risk model."""
     model_path = MODEL_DIR / f"model_{version}.pkl"
 
     if not model_path.exists():
@@ -72,36 +71,86 @@ def load_model(version="v2"):
             f"Model file not found: {model_path}"
         )
 
-    model = joblib.load(model_path)
-
-    return model
+    return joblib.load(model_path)
 
 
-# --------------------------------------------------
-# 3. PREPARE INPUT FEATURES
-# --------------------------------------------------
+def _add_customer_segments(df):
+    """Attach customer segments using customer_id."""
+    df = df.copy()
 
+    if "segment" in df.columns:
+        return df
+
+    segment_columns = [
+        "segment_0",
+        "segment_1",
+        "segment_2"
+    ]
+
+    if all(col in df.columns for col in segment_columns):
+        return df
+
+    if "customer_id" not in df.columns:
+        raise ValueError(
+            "Customer ID or customer segment is required."
+        )
+
+    segments = pd.read_csv(SEGMENTS_PATH)
+
+    df = df.merge(
+        segments,
+        on="customer_id",
+        how="left",
+        validate="many_to_one"
+    )
+
+    if df["segment"].isna().any():
+        raise ValueError(
+            "Customer segment not found for one or more customers."
+        )
+
+    return df
 
 
 def prepare_features(order_dict):
+    """
+    Convert one cleaned order record into model features.
+
+    Supports both raw cleaned order records and already
+    engineered feature dictionaries.
+    """
     input_df = pd.DataFrame([order_dict])
 
-    # Convert the customer segment into one-hot columns.
+    if not all(
+        column in input_df.columns
+        for column in FEATURE_COLUMNS
+    ):
+        input_df = _add_customer_segments(input_df)
+
+        if "order_date" in input_df.columns:
+            input_df["order_date"] = pd.to_datetime(
+                input_df["order_date"],
+                errors="raise"
+            )
+
+            input_df = build_features(input_df)
+
     if "segment" in input_df.columns:
-        segment_values = pd.to_numeric(input_df["segment"])
+        segment_values = pd.to_numeric(
+            input_df["segment"],
+            errors="raise"
+        )
 
         for i in range(3):
             input_df[f"segment_{i}"] = (
                 segment_values == i
             ).astype(int)
 
-    # Identify missing features.
     missing_features = [
         col for col in FEATURE_COLUMNS
         if col not in input_df.columns
     ]
 
-    # Missing categorical dummy columns should be zero.
     dummy_prefixes = (
         "city_tier_",
         "cuisine_category_",
@@ -123,46 +172,42 @@ def prepare_features(order_dict):
     for col in missing_features:
         input_df[col] = 0
 
-    # Return features in the exact training order.
-    return input_df[FEATURE_COLUMNS]
+    return input_df[FEATURE_COLUMNS].astype(np.float32)
 
-
-# --------------------------------------------------
-# 4. PREDICT ONE ORDER
-# --------------------------------------------------
 
 def predict_one(order_dict):
+    """
+    Predict refund probability for one order.
 
-    model = load_model("v2")
+    Returns the full-precision probability and risk classification.
+    """
+    model = load_model()
 
     input_df = prepare_features(order_dict)
 
-    input_array = input_df.to_numpy(dtype=np.float32)
-
-    refund_probability = model.predict_proba(
-    input_array)[0][1]
-
-    risk_prediction = (
-        "High Risk"
-        if refund_probability >= RISK_THRESHOLD
-        else "Low Risk"
+    probability = float(
+        model.predict_proba(input_df)[0][1]
     )
 
     return {
-        "refund_probability": round(
-            float(refund_probability), 4
+        "refund_probability": probability,
+        "risk_prediction": (
+            "High Risk"
+            if probability >= RISK_THRESHOLD
+            else "Low Risk"
         ),
-        "risk_prediction": risk_prediction,
         "risk_threshold": RISK_THRESHOLD
     }
 
 
-# --------------------------------------------------
-# 5. PREDICT BATCH OF ORDERS
-# --------------------------------------------------
-
 def predict_batch(input_csv, output_csv):
+    """
+    Predict refund risk for every order in a CSV file.
 
+    Uses the same feature preparation as predict_one().
+    Returns full-precision probabilities in a DataFrame.
+    The saved CSV rounds probabilities to six decimal places.
+    """
     input_path = Path(input_csv)
 
     if not input_path.is_absolute():
@@ -173,74 +218,98 @@ def predict_batch(input_csv, output_csv):
     if not output_path.is_absolute():
         output_path = BASE_DIR / output_path
 
-    # Load champion model
-    model = load_model("v2")
-
-    # Read input CSV FIRST
     input_df = pd.read_csv(input_path)
 
-    # Convert segment into the three training columns
-    if "segment" in input_df.columns:
+    # Apply the same transformations used for single predictions.
+    feature_source = _add_customer_segments(input_df)
 
-        segment_values = pd.to_numeric(
-            input_df["segment"]
-        )
+    feature_source["order_date"] = pd.to_datetime(
+        feature_source["order_date"],
+        errors="raise"
+    )
 
-        for i in range(3):
-            input_df[f"segment_{i}"] = (
-                segment_values == i
-            ).astype(int)
+    engineered_df = build_features(feature_source)
 
-    # Check required features
-    missing_features = [
+    # Convert segment into the training one-hot representation.
+    segment_values = pd.to_numeric(
+        engineered_df["segment"],
+        errors="raise"
+    )
+
+    for i in range(3):
+        engineered_df[f"segment_{i}"] = (
+            segment_values == i
+        ).astype(int)
+
+    missing = [
         col for col in FEATURE_COLUMNS
-        if col not in input_df.columns
+        if col not in engineered_df.columns
     ]
 
-    if missing_features:
-        raise ValueError(
-            f"Input CSV is missing required features: "
-            f"{missing_features}"
-        )
+    for col in missing:
+        if col.startswith((
+            "city_tier_",
+            "cuisine_category_",
+            "payment_mode_",
+            "weather_",
+            "segment_"
+        )):
+            engineered_df[col] = 0
+        else:
+            raise ValueError(
+                f"Missing required feature: {col}"
+            )
 
-    # Arrange features in exact training order
-    X = input_df[FEATURE_COLUMNS]
+    X = engineered_df[FEATURE_COLUMNS].astype(np.float32)
 
-    # Generate refund probabilities
+    model = load_model()
+
     probabilities = model.predict_proba(X)[:, 1]
 
-    # Add predictions
-    input_df["refund_probability"] = probabilities.round(4)
+    # Keep full precision in the returned DataFrame.
+    output_df = input_df.copy()
 
-    input_df["risk_prediction"] = [
-        "High Risk" if p >= RISK_THRESHOLD else "Low Risk"
-        for p in probabilities
-    ]
+    output_df["refund_probability"] = probabilities
 
-    input_df["risk_threshold"] = RISK_THRESHOLD
+    output_df["risk_prediction"] = np.where(
+        probabilities >= RISK_THRESHOLD,
+        "High Risk",
+        "Low Risk"
+    )
 
-    # Create output directory
+    output_df["risk_threshold"] = RISK_THRESHOLD
+
+    # Round only the CSV output.
     output_path.parent.mkdir(
         parents=True,
         exist_ok=True
     )
 
-    # Save results
-    input_df.to_csv(output_path, index=False)
+    csv_output = output_df.copy()
 
-    print("\nBATCH PREDICTION COMPLETED!")
-    print("Total orders processed:", len(input_df))
+    csv_output["refund_probability"] = (
+        csv_output["refund_probability"].round(6)
+    )
+
+    csv_output.to_csv(
+        output_path,
+        index=False
+    )
+
+    print("BATCH PREDICTION COMPLETED")
+    print("Orders processed:", len(output_df))
     print(
         "High-risk orders:",
-        (input_df["risk_prediction"] == "High Risk").sum()
+        (output_df["risk_prediction"] == "High Risk").sum()
     )
     print(
         "Low-risk orders:",
-        (input_df["risk_prediction"] == "Low Risk").sum()
+        (output_df["risk_prediction"] == "Low Risk").sum()
     )
     print("Output saved to:", output_path)
 
-    return input_df
+    return output_df
 
 
-print("Swiggy Care Copilot prediction module loaded successfully.")
+if __name__ == "__main__":
+    print("Swiggy Care Copilot prediction module loaded.")
