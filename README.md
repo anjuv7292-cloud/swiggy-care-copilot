@@ -378,7 +378,7 @@ This makes the current project reproducible from its Git repository, although la
 
 ### Why the data version is needed (not reproducible from code alone)
 
-The same code does not always give the same results. Results also depend on the exact data files and library versions. For example, with scikit-learn 1.10 instead of the pinned 1.6.1, `src/train.py` stops at the L1/L2 step because `LogisticRegression(penalty=...)` was removed, and a newer pandas prints different dtype names in the audit. The cleaned data, K-Means segments, embeddings and trained models are saved files, not just code outputs. So the data, model files and `requirements.txt` are versioned together with the code, and `docs/model_registry.md` records which data, features and threshold each model version used.
+The same code does not always give the same results. Results also depend on the exact data files and library versions. For example, with scikit-learn 1.10 instead of the pinned 1.6.1, `src/train.py` stops at the L1/L2 step because `LogisticRegression(penalty=...)` was removed, and a newer pandas prints different dtype names in the audit. The cleaned data, K-Means segments, embeddings and trained models are saved files, not just code outputs. So the data, model files and `requirements.txt` are versioned together with the code, and `models/model_registry.md` records which data, features and threshold each model version used.
 
 ### DVC strategy
 
