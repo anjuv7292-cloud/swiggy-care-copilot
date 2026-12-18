@@ -82,7 +82,7 @@ def mock_llm(prompt):
         return "No policy found for this question."
 
     policy_match = re.search(
-        r"\[(P\d{2})\]\s*\n(.*?)(?=\n\n\[|\Z)",
+        r"\[(P\d{2}|MEMORY)\]\s*\n(.*?)(?=\n\n\[|\Z)",
         context,
         re.DOTALL
     )
@@ -107,7 +107,6 @@ def answer(query, history=None):
     if not chunks:
         return "No policy found for this question."
 
-    # Temporary threshold; Task 6 will calibrate this using evaluation.
     MIN_SCORE = 0.25  # Calibrated using hybrid retrieval scores.
 
     if chunks[0]["score"] < MIN_SCORE:

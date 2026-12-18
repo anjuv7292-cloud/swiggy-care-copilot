@@ -306,7 +306,7 @@ The selected model is saved as `models/ticket_mlp_v1.pt`.
 | TF-IDF + Logistic Regression | 0.9680 | 0.9500 | 0.0180 |
 | Sentence Embedding + MLP | 0.9986 | 0.9722 | 0.0264 |
 
-Overfitting happens when a model memorises the training tickets instead of learning general patterns, so it scores much higher on the training data than on new, unseen tickets. Both models score only slightly lower on the test set than on the training set (gaps of 0.0180 and 0.0264), so there is no strong sign of overfitting on this data.
+Overfitting happens when a model memorises the training tickets instead of learning general patterns, so it scores much higher on the training data than on new, unseen tickets. The MLP training loss fell steadily to 0.0567 by epoch 150, and both models score only slightly lower on the test set than on the training set (gaps of 0.0180 and 0.0264), so the models fit the training data well with no strong sign of overfitting.
 
 ### 5.6 Model Selection on the Test Set
 

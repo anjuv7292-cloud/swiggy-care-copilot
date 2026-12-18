@@ -167,6 +167,10 @@ All 12 in-scope questions received answers grounded in the correct policy sectio
 
 Hybrid retrieval corrected the late-delivery issue observed with semantic-only retrieval by combining semantic relevance with direct keyword evidence.
 
+### Limitations of the Final Settings
+
+The 70/30 hybrid weighting and MIN_SCORE = 0.25 were chosen after seeing the results on the same 15 questions that are used to evaluate them, so the 12/12 and 3/3 results are optimistic. Only three out-of-scope questions were tested. MIN_SCORE sits in a wide gap between the highest out-of-scope score (0.1266) and the lowest in-scope score (0.3370), but new questions could fall inside that gap. Because the final score combines cosine similarity with keyword matching, MIN_SCORE is applied to the hybrid top-1 score rather than to a pure cosine score. A larger, separate set of test questions would give a fairer estimate.
+
 ## 6. RAG vs Fine-Tuning and Why RAG Was Selected
 
 ### Direct Comparison

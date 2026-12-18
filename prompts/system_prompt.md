@@ -25,6 +25,8 @@ Answer: [Concise answer based only on the supplied context]
 
 Source: [POLICY_ID]
 
+If the first context chunk is a memory chunk, the source is [MEMORY].
+
 For insufficient context, output only:
 
 No policy found for this question.
