@@ -62,7 +62,7 @@ print(orders[columns].skew())
 
 #Clean the dataset
 #Remove duplicates
-orders.drop_duplicates()
+orders = orders.drop_duplicates().reset_index(drop=True)
 
 #Convert data types
 orders["order_date"] = pd.to_datetime(orders["order_date"], format="%d-%m-%Y")
