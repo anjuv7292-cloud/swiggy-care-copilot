@@ -647,4 +647,7 @@ All request and response pairs below were captured from actual local API calls. 
 
 The first 20 batch probabilities were compared against individual predictions before CSV rounding. All matched within 1e-9.
 
-Real-time prediction is appropriate when a customer-care agent needs an immediate risk estimate for one order. Batch prediction is better for periodic analysis of all orders, monitoring risk patterns, and generating reports. Batch processing reduces repeated model-loading and preparation overhead.
+Real-time (`predict_one`, about 10 ms) suits the live paths: a customer typing in chat through `/ask`, where the agent's `predict_refund_risk` tool needs one order's risk inside the reply, and a care agent checking one order through `/predict-risk`.
+Batch (`predict_batch`, 0.007 ms per order) suits work that is not waiting on a customer: a nightly list of yesterday's high-risk orders for the care team to contact proactively, and daily monitoring of the risk-score distribution and the share flagged high risk.
+Batch is about 1,400 times cheaper per order because the features and the model run once on the whole file as one vectorised pass, instead of once per request.
+Real-time is still needed for chat, because a customer cannot wait for a nightly job.
