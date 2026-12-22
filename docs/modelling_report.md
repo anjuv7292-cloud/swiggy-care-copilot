@@ -51,7 +51,7 @@ Logistic Regression was then trained using standardized features (`solver='libli
 | Precision | 0.0000 | 0.9000 |
 | Recall | 0.0000 | 0.2118 |
 | F1-score | 0.0000 | 0.3429 |
-| ROC AUC | N/A | 0.7905 |
+| ROC AUC | N/A | 0.7901 |
 
 **Logistic Regression confusion matrix**
 
@@ -60,7 +60,7 @@ Logistic Regression was then trained using standardized features (`solver='libli
 | No Refund | 713 | 2 |
 | Refund | 67 | 18 |
 
-The Logistic Regression model achieved 91.38% accuracy, 90.00% precision, 21.18% recall, 34.29% F1-score and 0.7905 ROC AUC. Although precision was high, the low recall indicates that the model missed many actual refund cases at the default classification threshold.
+The Logistic Regression model achieved 91.38% accuracy, 90.00% precision, 21.18% recall, 34.29% F1-score and 0.7901 ROC AUC. Although precision was high, the low recall indicates that the model missed many actual refund cases at the default classification threshold.
 
 **Why accuracy is insufficient**
 
@@ -75,7 +75,7 @@ Random Forest and XGBoost classifiers were trained and compared with the Logisti
 
 | Model | Accuracy | Precision | Recall | F1-score | ROC AUC |
 |---|---:|---:|---:|---:|---:|
-| Logistic Regression | 0.9138 | 0.9000 | 0.2118 | 0.3429 | 0.7905 |
+| Logistic Regression | 0.9138 | 0.9000 | 0.2118 | 0.3429 | 0.7901 |
 | Random Forest | 0.9125 | 0.9412 | 0.1882 | 0.3137 | 0.7415 |
 | XGBoost | 0.9075 | 0.7200 | 0.2118 | 0.3273 | 0.7329 |
 

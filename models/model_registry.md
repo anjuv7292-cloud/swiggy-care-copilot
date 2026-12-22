@@ -16,7 +16,7 @@ Training date: 2026-12-17
 - **Maximum iterations:** 2,000
 - **Random state:** 42
 - **5-fold CV ROC AUC:** 0.7637
-- **Test ROC AUC:** 0.7905
+- **Test ROC AUC:** 0.7905 (V1 uses the liblinear solver; the default-solver baseline in the Part B comparison table gives 0.7901)
 - **Test F1-score:** 0.3429
 - **Purpose:** Baseline model for comparison.
 
