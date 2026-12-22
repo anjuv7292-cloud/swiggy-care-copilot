@@ -64,15 +64,17 @@ The difference was below the required tolerance of 1 × 10⁻⁶, confirming tha
 The 12 evaluation questions are the brief's exact wording (one per policy, P01 to P12). Each method returns its top 3 chunks, and a hit means the gold policy is among them. Three methods are compared:
 - Section store: 12 chunks, one per policy section, cosine similarity on MiniLM embeddings.
 - Fixed store: 15 chunks of 200 characters, cosine similarity on the same embeddings.
-- Keyword baseline: word overlap between the question and the chunk.
+- Keyword baseline: a chunk's score is the number of query words it contains, after lowercasing and removing stop words.
+
+For fixed-size chunks, a chunk counts as correct if it overlaps the text of the correct policy section (its `policy_ids` include the gold policy).
 
 ### 3.2 Results
 
 | Method | Hit@1 | Hit@3 |
 |---|---|---|
-| Section (semantic) | 10/12 | 11/12 |
-| Fixed-size (semantic) | 10/12 | 11/12 |
-| Keyword baseline | 6/12 | 10/12 |
+| Section (semantic) | 10/12 (83.33%) | 11/12 (91.67%) |
+| Fixed-size (semantic) | 10/12 (83.33%) | 11/12 (91.67%) |
+| Keyword baseline | 6/12 (50.00%) | 10/12 (83.33%) |
 
 ### 3.3 Top-1 result for every question
 
