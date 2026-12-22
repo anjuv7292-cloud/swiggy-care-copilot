@@ -31,6 +31,17 @@ Fixed-size chunking can split words and sentences at arbitrary boundaries. Three
 | 1200 | am / ount | Splits the word amount, separating an important financial term. |
 | 1800 | pic / ked | Splits the word picked, making the cancellation restriction harder to interpret. |
 
+
+The three chunks in full (⏎ marks a line break; each starts with the second half of a cut word):
+
+| Chunk | Text (200 characters) |
+|---:|---|
+| 3 | ent method. Wallet refunds are instant, UPI refunds take 2 to 3 business days, and card refunds take 5 to 7 business days. Refund timelines start when the refund is approved, not when the order was pl |
+| 7 | ount is reversed automatically within 48 hours. If the reversal has not appeared after 48 hours, the customer should contact care with the transaction reference. ⏎  ⏎ ## P06 - Cash on Delivery Rules ⏎ Cash  |
+| 10 | ked up it cannot be cancelled. ⏎  ⏎ ## P08 - Promo Codes and Discounts ⏎ Only one promo code can be applied to an order. Expired or minimum-value-not-met codes are rejected at checkout. Discounts are not co |
+
+Chunk 3 starts with "ent method", so the reader cannot tell it means "original payment method", and it also ends mid-word. Chunks 7 and 10 start mid-sentence and also run into the next policy (P05 into P06, P07 into P08), so one chunk mixes two different rules and "ked up it cannot be cancelled" no longer says what cannot be cancelled.
+
 These examples show that fixed-size chunking does not preserve complete words or policy context. It can reduce the quality of semantic retrieval because important information may be separated across chunks.
 
 Section-based chunking preserves complete policy content and policy IDs, making it more suitable for policy retrieval.
