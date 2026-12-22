@@ -20,7 +20,8 @@ from src.llm import build_prompt, mock_llm
 MIN_POLICY_SCORE = 0.20  # same top-1 cosine threshold as MIN_SCORE in src/llm.py
 
 MEMORY_PHRASES = [
-    "remind me", "my name", "which order", "what did i ask earlier",
+    "remind me", "what is my name", "what's my name", "which order",
+    "what is my order", "what was my order", "what did i ask earlier",
     "what did i ask before", "what was my earlier question",
 ]
 COMPENSATION_WORDS = ["compensation", "wallet credit", "credit for", "compensate"]
@@ -122,7 +123,7 @@ def run_agent(message, session=None):
         return finish("I'm sorry, I couldn't recognise that order ID. Please share it as ORD "
                       "followed by six digits, for example ORD000266.")
 
-    is_memory_question = any(p in lower for p in MEMORY_PHRASES)
+    is_memory_question = any(p in lower for p in MEMORY_PHRASES) and not order_ids
     is_compensation = any(w in lower for w in COMPENSATION_WORDS)
     mentions_late = any(p in lower for p in LATE_PHRASES)
     is_late = category == "late_delivery" or mentions_late

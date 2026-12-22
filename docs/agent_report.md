@@ -31,7 +31,7 @@ The rules are checked in this order; the first rule that applies decides the act
 | Rule | Condition | Tools called | First context chunk given to mock_llm |
 |---|---|---|---|
 | R1 | Empty or whitespace-only message, or an order ID that is not ORD followed by exactly six digits | None | No prompt: polite refusal |
-| R2 | Memory question ("remind me", "my name", "which order", "what did I ask earlier") | None (memory only) | `[MEMORY]`: key facts for the order or name, otherwise the most similar recalled earlier turn |
+| R2 | Memory question with no order ID in the message ("remind me", "what is my name", "which order", "what is my order", "what did I ask earlier"); a message with its own order ID always goes to R3 | None (memory only) | `[MEMORY]`: key facts for the order or name, otherwise the most similar recalled earlier turn |
 | R3 | A well-formed order ID is in the message, whatever the ticket category | `get_order_details`; if the order is not found, stop and refuse politely. Otherwise `check_delay_compensation`; plus `predict_refund_risk` if the customer asks about refund risk; plus `search_policy` if the message is not about lateness, compensation or risk | The P01 compensation result, or the retrieved policy when the message is about another issue and its score is at least 0.20 |
 | R4 | No order ID, but the message mentions compensation or lateness and an order ID is remembered | Same as R3, using the remembered order ID | The P01 compensation result |
 | R5 | Greeting without a question | None | `[MEMORY]`: greeting using the key facts |
