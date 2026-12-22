@@ -183,10 +183,10 @@ python scripts/make_eda_tables.py
 python src/run_features.py
 python src/segments.py
 python src/train.py
-python src/ticket_model.py
-python src/ticket_embeddings.py
+python -m src.ticket_model
+python -m src.ticket_embeddings
 python src/ticket_mlp.py
-python src/compare_ticket_models.py
+python -m src.compare_ticket_models
 python src/rag.py
 python scripts/run_agent_session.py
 python scripts/run_agent_scenarios.py
