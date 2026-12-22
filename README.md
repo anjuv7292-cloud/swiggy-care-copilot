@@ -229,12 +229,12 @@ The following table summarizes the evaluated models and retrieval results.
 |---|---|---:|
 | Customer segmentation | K-Means, K=3 | Silhouette 0.7000 |
 | Refund risk | Tuned XGBoost | Test ROC AUC 0.7923 |
-| Refund risk | Tuned XGBoost | Test recall 0.6235 |
-| Refund risk | Tuned XGBoost | Test F1 0.3510 |
+| Refund risk | Tuned XGBoost | Test recall 0.6235 at threshold 0.5; 0.812 at the deployed 0.40 |
+| Refund risk | Tuned XGBoost | Test F1 0.3510 at threshold 0.5; 0.312 at the deployed 0.40 |
 | Ticket classification | TF-IDF + Logistic Regression | Macro-F1 0.9500 |
 | Ticket classification | Sentence embeddings + MLP | Macro-F1 0.9722 |
-| Policy retrieval | Section semantic retrieval | Hit@1 91.67% |
-| Policy retrieval | Section semantic retrieval | Hit@3 100% |
+| Policy retrieval | Section semantic retrieval | Hit@1 83.33% (10/12) |
+| Policy retrieval | Section semantic retrieval | Hit@3 91.67% (11/12) |
 | Policy RAG (section chunks, cosine) | Citation evaluation, exact brief questions | 10/12 correct, 3/3 out-of-scope refused |
 
 ### Refund-risk model comparison
@@ -245,10 +245,13 @@ The tuned XGBoost model was selected as the champion candidate based on cross-va
 |---|---:|
 | Best cross-validation ROC AUC | 0.7725 |
 | Test ROC AUC | 0.7923 |
-| Test precision | 0.2442 |
-| Test recall | 0.6235 |
-| Test F1-score | 0.3510 |
-| Decision threshold | 0.40 |
+| Test precision at threshold 0.5 | 0.2442 |
+| Test recall at threshold 0.5 | 0.6235 |
+| Test F1-score at threshold 0.5 | 0.3510 |
+| Deployed decision threshold (lowest business cost) | 0.40 |
+| Test precision at 0.40 | 0.193 |
+| Test recall at 0.40 | 0.812 |
+| Test F1-score at 0.40 | 0.312 |
 
 The model prioritizes recall to help identify potentially high-risk orders. Its relatively low precision means that many flagged orders will not ultimately require a refund.
 
@@ -264,9 +267,9 @@ The prediction implementation supports both single-order and batch inference.
 | Average individual prediction | 9.745 ms |
 | Batch prediction of 4,000 orders | 0.0277 seconds |
 | Average batch processing time per order | 0.007 ms |
-| Maximum difference across all 4,000 parity checks | 0.0 |
+| Maximum difference across 20 parity checks | 0.0 |
 
-All 4,000 batch predictions matched their corresponding individual predictions within a tolerance of 1e-9.
+The first 20 batch predictions matched their corresponding individual predictions within a tolerance of 1e-9.
 
 Real-time inference is appropriate for an individual customer-care interaction. Batch inference is useful for periodic monitoring and large-scale operational analysis.
 
@@ -300,9 +303,9 @@ The dataset does not represent actual Swiggy customer transactions.
 The selected tuned XGBoost candidate achieved:
 
 - Test ROC AUC: 0.7923.
-- Test recall: 0.6235.
-- Test precision: 0.2442.
-- Test F1-score: 0.3510.
+- Test recall: 0.6235 at the default 0.5 threshold, 0.812 at the deployed 0.40 threshold.
+- Test precision: 0.2442 at 0.5, 0.193 at 0.40.
+- Test F1-score: 0.3510 at 0.5, 0.312 at 0.40.
 
 A decision threshold of 0.40 is used for the high-risk flag.
 
