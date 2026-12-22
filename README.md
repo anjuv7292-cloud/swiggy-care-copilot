@@ -352,11 +352,11 @@ The following are proposed operational monitoring triggers, not currently active
 
 | Monitoring signal | Proposed trigger | Recommended action |
 |---|---|---|
-| Refund rate | More than 15%, or deviation of 3 percentage points from the 10.6863% baseline | Investigate changes in customer and delivery patterns |
-| Delivery delays | 95th percentile delay above 90 minutes or a 20% week-over-week increase | Review delivery operations and feature distributions |
-| Ticket category mix | Any category changes by more than 10 percentage points | Investigate new issue patterns and consider retraining the classifier |
-| High-risk prediction share | Changes by more than 10 percentage points | Check feature drift and prediction calibration |
-| Model performance | ROC AUC falls below 0.75 on a newly labeled evaluation set | Investigate degradation and retrain if justified |
+| Refund rate | More than 15%, or deviation of 3 percentage points from the 10.675% baseline | Retrain the refund-risk model on the latest labelled orders and re-check the 0.40 threshold |
+| Delivery delays | 95th percentile delay above 90 minutes or a 20% week-over-week increase | Retrain the refund-risk model, because delay ratio and delay minutes are the strongest predictors in the Part B importance analysis |
+| Ticket category mix | Any category changes by more than 10 percentage points | Retrain the ticket classifier on newly labelled tickets |
+| High-risk prediction share | Changes by more than 10 percentage points | Check feature drift, then retrain the refund-risk model |
+| Model performance | ROC AUC falls below 0.75 on a newly labeled evaluation set | Retrain and compare against the champion before replacing it |
 
 Recommended monitoring frequency:
 
@@ -418,10 +418,10 @@ Versioning these artifacts helps:
 | 1. Data representativeness | Not met | Synthetic data provides controlled experimentation but does not represent the full real-world customer population. |
 | 2. Missing values and outliers | Met | Data audit, duplicate removal, missing-value handling and outlier analysis are documented in `docs/data_audit.md`. |
 | 3. Bias across groups | Not met | Metro versus Tier-2 fairness analysis is documented in `docs/modelling_report.md`; further subgroup evaluation is needed. |
-| 4. Model stability | Met | Stratified train/test evaluation and cross-validation were performed and documented. |
-| 5. Explainability | Met | Feature importance and permutation importance were analyzed. |
+| 4. Model stability | Met | Stratified split and 5-fold cross-validation in `docs/modelling_report.md`. |
+| 5. Explainability | Met | Feature importance and permutation importance in `docs/modelling_report.md`. |
 | 6. Privacy | Met | The project uses synthetic customer and order data, not actual customer records. |
-| 7. Human oversight | Met | High-risk cases require human review; automated refund denial is not permitted. |
+| 7. Human oversight | Met | README, Model card, Human oversight: high-risk cases require human review; automated refund denial is not permitted. |
 | 8. Continuous monitoring | Not met | Monitoring signals and retraining triggers are documented, but live production monitoring is not deployed. |
 
 ## Project reports
