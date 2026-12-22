@@ -93,7 +93,11 @@ swiggy-care-copilot/
 ├── prompts/
 │   └── system_prompt.md
 ├── scripts/
-│   └── generate_api_log.py
+│   ├── generate_api_log.py
+│   ├── make_eda_tables.py
+│   ├── run_agent_scenarios.py
+│   ├── run_agent_session.py
+│   └── run_hallucination_check.py
 ├── src/
 │   ├── agent.py
 │   ├── analyze_text.py
@@ -263,11 +267,11 @@ The prediction implementation supports both single-order and batch inference.
 
 | Measurement | Result |
 |---|---:|
-| 100 individual predictions | 0.9745 seconds |
-| Average individual prediction | 9.745 ms |
-| Batch prediction of 4,000 orders | 0.0277 seconds |
-| Average batch processing time per order | 0.007 ms |
-| Maximum difference across 20 parity checks | 0.0 |
+| 100 individual predictions | 0.4663 seconds |
+| Average individual prediction | 4.663 ms |
+| Batch prediction of 4,000 orders | 0.0244 seconds |
+| Average batch processing time per order | 0.0061 ms |
+| Maximum difference across 20 parity checks | 0 |
 
 The first 20 batch predictions matched their corresponding individual predictions within a tolerance of 1e-9.
 

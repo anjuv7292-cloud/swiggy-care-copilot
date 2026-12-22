@@ -41,7 +41,7 @@ The refund rate was 10.688% in the training dataset and 10.625% in the testing d
 
 A Dummy Classifier using the most frequent class strategy was developed as the baseline model. It predicted no refund for every order and achieved an accuracy of 89.38%.
 
-Logistic Regression was then trained using standardized features (`solver='liblinear'`, `max_iter=2000`, `random_state=42`). StandardScaler was incorporated into a Pipeline to ensure that scaling was fitted exclusively on the training dataset.
+Logistic Regression was then trained using standardized features (default `lbfgs` solver, `max_iter=1000`, `random_state=42`). StandardScaler was incorporated into a Pipeline to ensure that scaling was fitted exclusively on the training dataset.
 
 **Model evaluation results**
 

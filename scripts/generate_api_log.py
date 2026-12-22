@@ -65,6 +65,66 @@ def send_request(endpoint, payload):
     return result
 
 
+def measure_benchmark(n_single=100, n_parity=20):
+    """Time predict_one and predict_batch, and check that they agree."""
+    import sys
+    import tempfile
+    sys.path.insert(0, str(BASE_DIR))
+    from src.predict import predict_one, predict_batch
+
+    data_path = BASE_DIR / "data" / "processed" / "orders_clean.csv"
+    orders = pd.read_csv(data_path)
+    records = [orders.iloc[i].to_dict() for i in range(n_single)]
+    predict_one(records[0])  # warm-up call, so model loading is not timed
+
+    start = time.perf_counter()
+    single = [predict_one(r)["refund_probability"] for r in records]
+    single_total = time.perf_counter() - start
+
+    with tempfile.TemporaryDirectory() as tmp:
+        start = time.perf_counter()
+        batch = predict_batch(str(data_path), str(Path(tmp) / "batch.csv"))
+        batch_total = time.perf_counter() - start
+
+    parity = max(abs(single[i] - float(batch["refund_probability"].iloc[i]))
+                 for i in range(n_parity))
+    single_ms = single_total / n_single * 1000
+    batch_ms = batch_total / len(orders) * 1000
+    return {"n_single": n_single, "n_parity": n_parity, "n_batch": len(orders),
+            "single_total": single_total, "single_ms": single_ms,
+            "batch_total": batch_total, "batch_ms": batch_ms,
+            "parity": parity, "ratio": single_ms / batch_ms}
+
+
+def benchmark_lines(m):
+    """Format the measured benchmark as markdown lines for docs/api_log.md."""
+    matched = "All matched within 1e-9." if m["parity"] < 1e-9 else "They did NOT all match within 1e-9."
+    return [
+        "## Batch vs real-time prediction benchmark",
+        "",
+        "Measured by `measure_benchmark()` in `scripts/generate_api_log.py`, after one warm-up call so model loading is not timed.",
+        "",
+        "| Measurement | Result |",
+        "|---|---:|",
+        f"| Individual predictions | {m['n_single']} |",
+        f"| Total time for individual predictions | {m['single_total']:.4f} seconds |",
+        f"| Average individual prediction | {m['single_ms']:.3f} ms |",
+        f"| Batch size | {m['n_batch']:,} orders |",
+        f"| Total batch prediction time | {m['batch_total']:.4f} seconds |",
+        f"| Average batch time per order | {m['batch_ms']:.4f} ms |",
+        f"| {m['n_parity']}-order parity maximum difference | {m['parity']:.2g} |",
+        "| Parity tolerance | 1e-9 |",
+        "",
+        f"The first {m['n_parity']} batch probabilities were compared against individual predictions before any CSV was written. {matched}",
+        "",
+        f"Real-time (`predict_one`, about {m['single_ms']:.1f} ms) suits the live paths: a customer typing in chat through `/ask`, where the agent's `predict_refund_risk` tool needs one order's risk inside the reply, and a care agent checking one order through `/predict-risk`.",
+        f"Batch (`predict_batch`, {m['batch_ms']:.4f} ms per order) suits work that is not waiting on a customer: a nightly list of yesterday's high-risk orders for the care team to contact proactively, and daily monitoring of the risk-score distribution and the share flagged high risk.",
+        f"Batch is about {m['ratio']:,.0f} times cheaper per order because the features and the model run once on the whole file as one vectorised pass, instead of once per request.",
+        "Real-time is still needed for chat, because a customer cannot wait for a nightly job.",
+        "",
+    ]
+
+
 def main():
     """Run three requests for each POST endpoint."""
 
@@ -226,32 +286,7 @@ def main():
     # Batch vs real-time benchmark
     # ------------------------------------------
 
-    output.extend([
-        "## Batch vs real-time prediction benchmark",
-        "",
-        "| Measurement | Result |",
-        "|---|---:|",
-        "| Individual predictions | 100 |",
-        "| Total time for individual predictions | 0.9745 seconds |",
-        "| Average individual prediction | 9.745 ms |",
-        "| Batch size | 4,000 orders |",
-        "| Total batch prediction time | 0.0277 seconds |",
-        "| Average batch time per order | 0.007 ms |",
-        "| 20-order parity maximum difference | 0.0 |",
-        "| Parity tolerance | 1e-9 |",
-        "",
-        "The first 20 batch probabilities were compared against "
-        "individual predictions before CSV rounding. All matched "
-        "within 1e-9.",
-        "",
-        "Real-time prediction is appropriate when a customer-care "
-        "agent needs an immediate risk estimate for one order. "
-        "Batch prediction is better for periodic analysis of all "
-        "orders, monitoring risk patterns, and generating reports. "
-        "Batch processing reduces repeated model-loading and "
-        "preparation overhead.",
-        "",
-    ])
+    output.extend(benchmark_lines(measure_benchmark()))
 
     docs_dir = BASE_DIR / "docs"
     docs_dir.mkdir(exist_ok=True)

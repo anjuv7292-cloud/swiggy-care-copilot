@@ -634,20 +634,23 @@ All request and response pairs below were captured from actual local API calls. 
 
 ## Batch vs real-time prediction benchmark
 
+Measured by `measure_benchmark()` in `scripts/generate_api_log.py`, after one warm-up call so model loading is not timed.
+
 | Measurement | Result |
 |---|---:|
 | Individual predictions | 100 |
-| Total time for individual predictions | 0.9745 seconds |
-| Average individual prediction | 9.745 ms |
+| Total time for individual predictions | 0.4663 seconds |
+| Average individual prediction | 4.663 ms |
 | Batch size | 4,000 orders |
-| Total batch prediction time | 0.0277 seconds |
-| Average batch time per order | 0.007 ms |
-| 20-order parity maximum difference | 0.0 |
+| Total batch prediction time | 0.0244 seconds |
+| Average batch time per order | 0.0061 ms |
+| 20-order parity maximum difference | 0 |
 | Parity tolerance | 1e-9 |
 
-The first 20 batch probabilities were compared against individual predictions before CSV rounding. All matched within 1e-9.
+The first 20 batch probabilities were compared against individual predictions before any CSV was written. All matched within 1e-9.
 
-Real-time (`predict_one`, about 10 ms) suits the live paths: a customer typing in chat through `/ask`, where the agent's `predict_refund_risk` tool needs one order's risk inside the reply, and a care agent checking one order through `/predict-risk`.
-Batch (`predict_batch`, 0.007 ms per order) suits work that is not waiting on a customer: a nightly list of yesterday's high-risk orders for the care team to contact proactively, and daily monitoring of the risk-score distribution and the share flagged high risk.
-Batch is about 1,400 times cheaper per order because the features and the model run once on the whole file as one vectorised pass, instead of once per request.
+Real-time (`predict_one`, about 4.7 ms) suits the live paths: a customer typing in chat through `/ask`, where the agent's `predict_refund_risk` tool needs one order's risk inside the reply, and a care agent checking one order through `/predict-risk`.
+Batch (`predict_batch`, 0.0061 ms per order) suits work that is not waiting on a customer: a nightly list of yesterday's high-risk orders for the care team to contact proactively, and daily monitoring of the risk-score distribution and the share flagged high risk.
+Batch is about 765 times cheaper per order because the features and the model run once on the whole file as one vectorised pass, instead of once per request.
 Real-time is still needed for chat, because a customer cannot wait for a nightly job.
+
