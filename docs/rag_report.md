@@ -133,6 +133,8 @@ The lowest in-scope score is 0.2763 (Q4) and the highest out-of-scope score is 0
 
 ### 4.2 Results
 
+Reproduce all 15 queries, their top-1 scores and these counts with `python scripts/run_hallucination_check.py`.
+
 | Check | Result |
 |---|---|
 | In-scope answers citing the correct policy | 10/12 |

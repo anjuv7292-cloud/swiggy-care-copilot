@@ -188,6 +188,7 @@ python -m src.ticket_embeddings
 python src/ticket_mlp.py
 python -m src.compare_ticket_models
 python src/rag.py
+python scripts/run_hallucination_check.py
 python scripts/run_agent_session.py
 python scripts/run_agent_scenarios.py
 ```
